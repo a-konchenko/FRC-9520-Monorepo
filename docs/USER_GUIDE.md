@@ -197,6 +197,7 @@ If you rest your mouse on any field part or tag, a small box tells you exactly w
 ## 6. The Plan tab: drawing paths and building autos
 
 The Plan tab is a path editor, similar to the official PathPlanner app. It edits the **real** PathPlanner files inside the robot code (in the folder `src/main/deploy/pathplanner`). The PathPlanner app can open the same files, and the robot follows exactly what you save here.
+Fully nterchangeable. 
 
 ### 6.1 The file list (left side)
 

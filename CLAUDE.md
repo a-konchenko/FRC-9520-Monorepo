@@ -85,3 +85,8 @@ Coordinates everywhere use the WPILib blue origin in meters (+X toward red, +Y l
 ## Working style
 
 The simulator is built in phases (see the roadmap in `docs/simulator.md`). Agree on a plan before coding each phase, and stop for review when a phase is done. Changes that affect the real robot (not just `frc.robot.sim`) must be called out explicitly and recorded in the "Robot code changes" table in `docs/simulator.md`.
+
+## Changes 
+Every time you do changes, they should be consistent with the simulator and sim ui. 
+
+Every time you do changes to the code, update the user guide. The user guide should be descriptive. It should be using full sentences and should be very user friendly for the students to be able to understand what's going on. Always keep the style of the user guide.
