@@ -18,7 +18,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import frc.robot.generated.TunerConstants;
 
 /**
- * Team rules: every device is on the roboRIO's built-in CAN bus ("rio"), and
+ * Team rules: every device is on the roboRIO's built-in CAN bus ("rio") or our
+ * CANivore ("CANivore 9520"), and
  * every CAN ID on this robot is between 0 and 13. Fails the build if
  * TunerConstants or the Tuner X project (tuner-project.json) uses anything else,
  * or if two devices of the same type share an ID (TalonFX, CANcoder and Pigeon
@@ -65,12 +66,12 @@ class CanIdTest {
         }
     }
 
-    /** Team rule: everything is wired to the roboRIO's built-in CAN port, not a CANivore. */
+    /** Team rule: the roboRIO's built-in CAN port, or our CANivore once we switch (see TunerConstants). */
     @Test
-    void devicesAreOnTheRoboRioCanBus() {
-        assertEquals("rio", TunerConstants.kCANBus.getName(),
-            "TunerConstants.kCANBus must be the roboRIO's built-in CAN bus (\"rio\"). "
-            + "Tuner X regeneration may have set it back to the CANivore.");
+    void devicesAreOnAKnownCanBus() {
+        String bus = TunerConstants.kCANBus.getName();
+        assertTrue(bus.equals("rio") || bus.equals("CANivore 9520"),
+            "TunerConstants.kCANBus is \"" + bus + "\": use \"rio\" (roboRIO CAN port) or \"CANivore 9520\".");
     }
 
     @Test

@@ -21,12 +21,36 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 public class TunerConstants {
     // Both sets of gains need to be tuned to your individual robot.
 
+    // =====================================================================================
+    // CAN BUS SETUP — currently: roboRIO built-in CAN port (CAN 2.0, no Phoenix Pro)
+    //
+    // When we get a CANivore (or move to SystemCore with a CAN FD bus), switch in 2 steps:
+    //   1. kCANBus (below): comment out the "rio" line, uncomment the CANivore line.
+    //   2. steerGains (below): comment out the SLOW SENSOR block, uncomment the FAST SENSOR block.
+    // Then rewire the swerve devices to the CANivore, deploy, and re-check the wheels.
+    // Until then, leave everything as is: the CANivore lines stay commented out (inactive).
+    // =====================================================================================
+
     // The steer motor uses any SwerveModule.SteerRequestType control request with the
     // output type specified by SwerveModuleConstants.SteerMotorClosedLoopOutput
+
+    // ── Steer gains, SLOW SENSOR (ACTIVE): roboRIO CAN bus ──────────────────────────────
+    // The steer motor gets the CANcoder angle over CAN 2.0 (sped up to kSteerEncoderUpdateHz,
+    // see below), so it reacts a few ms late. The Tuner X defaults (kP 100, kD 0.5) made the
+    // wheels oscillate. Tune on the robot: raise kP in steps of ~10 until the wheels start
+    // to wiggle, then back off ~20%. Keep kD at 0 unless the wheels overshoot.
     private static final Slot0Configs steerGains = new Slot0Configs()
-        .withKP(100).withKI(0).withKD(0.5)
+        .withKP(50).withKI(0).withKD(0)
         .withKS(0.1).withKV(1.16).withKA(0)
         .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
+
+    // ── Steer gains, FAST SENSOR (INACTIVE): CANivore / SystemCore (CAN FD) ─────────────
+    // Tuner X defaults. To use: comment out the SLOW SENSOR block above, uncomment this one.
+    // private static final Slot0Configs steerGains = new Slot0Configs()
+    //     .withKP(100).withKI(0).withKD(0.5)
+    //     .withKS(0.1).withKV(1.16).withKA(0)
+    //     .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
+
     // When using closed-loop control, the drive motor uses the control
     // output type specified by SwerveModuleConstants.DriveMotorClosedLoopOutput
     private static final Slot0Configs driveGains = new Slot0Configs()
@@ -46,8 +70,17 @@ public class TunerConstants {
     private static final SteerMotorArrangement kSteerMotorType = SteerMotorArrangement.TalonFX_Integrated;
 
     // The remote sensor feedback type to use for the steer motors;
-    // When not Pro-licensed, Fused*/Sync* automatically fall back to Remote*
-    private static final SteerFeedbackType kSteerFeedbackType = SteerFeedbackType.FusedCANcoder;
+    // RemoteCANcoder: the steer motor uses the CANcoder's angle sent over CAN. Works without
+    // Phoenix Pro, on any bus. (FusedCANcoder / SyncCANcoder need a Phoenix Pro license.)
+    private static final SteerFeedbackType kSteerFeedbackType = SteerFeedbackType.RemoteCANcoder;
+
+    /**
+     * How often each CANcoder sends its angle (Hz). With RemoteCANcoder this is how fresh
+     * the steer motor's angle is: 250 Hz = every 4 ms instead of the CAN 2.0 default of
+     * every 10 ms. Applied in CommandSwerveDrivetrain (speedUpSteerEncoders). 4 CANcoders
+     * at 250 Hz use roughly 10% of the roboRIO CAN bus. Fine to keep on a CANivore too.
+     */
+    public static final double kSteerEncoderUpdateHz = 250.0;
 
     // The stator current at which the wheels start to slip;
     // This needs to be tuned to your individual robot
@@ -77,9 +110,14 @@ public class TunerConstants {
 
     // CAN bus that the devices are located on;
     // All swerve devices must share the same CAN bus
-    // "rio" = the roboRIO's built-in CAN port (CAN 2.0), not a CANivore.
-    // If Tuner X regenerates this file, pick the roboRIO bus there or change this back to "rio".
+    // If Tuner X regenerates this file, it writes the bus from the Tuner X project: re-check this.
+
+    // ACTIVE: the roboRIO's built-in CAN port (CAN 2.0)
     public static final CANBus kCANBus = new CANBus("rio", "./logs/example.hoot");
+
+    // INACTIVE: CANivore. To use: comment out the "rio" line above, uncomment this line
+    // (and switch the steer gains to FAST SENSOR, see the top of this class).
+    // public static final CANBus kCANBus = new CANBus("CANivore 9520", "./logs/example.hoot");
 
     // Measured robot speed (m/s) at 12 V applied output;
     // This is NOT the desired max robot speed - see MaxSpeed in RobotContainer instead;

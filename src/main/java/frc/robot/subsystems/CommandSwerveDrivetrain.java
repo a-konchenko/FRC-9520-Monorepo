@@ -38,6 +38,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 
+import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 
 /**
@@ -52,7 +53,8 @@ import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
  *      simulator's Pause / Step works (the robot doesn't jump after a pause).
  *   2. registerTelemetry() override + addTelemetryListener(), so the simulator's
  *      world model gets every odometry sample. Nothing registers one on the robot.
- * Also added (not sim-only): configureAutoBuilder() for PathPlanner autos.
+ * Also added (not sim-only): configureAutoBuilder() for PathPlanner autos, and
+ * speedUpSteerEncoders() (CANcoder angle sent every 4 ms for the steer motors).
  */
 public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Subsystem {
     private static final double kSimLoopPeriod = 0.004; // 4 ms
@@ -159,6 +161,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        speedUpSteerEncoders();
         configureAutoBuilder();
     }
 
@@ -184,6 +187,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        speedUpSteerEncoders();
         configureAutoBuilder();
     }
 
@@ -217,7 +221,19 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        speedUpSteerEncoders();
         configureAutoBuilder();
+    }
+
+    /**
+     * The steer motors use each CANcoder's angle sent over CAN (RemoteCANcoder). Send it
+     * more often (TunerConstants.kSteerEncoderUpdateHz) so the steer loop reacts to a fresh
+     * angle; on the roboRIO CAN bus the default is every 10 ms, which made the wheels oscillate.
+     */
+    private void speedUpSteerEncoders() {
+        for (var module : getModules()) {
+            module.getEncoder().getPosition().setUpdateFrequency(TunerConstants.kSteerEncoderUpdateHz);
+        }
     }
 
     /**
