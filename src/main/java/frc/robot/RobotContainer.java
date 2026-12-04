@@ -6,10 +6,24 @@ package frc.robot;
 
 import static edu.wpi.first.units.Units.*;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.auto.NamedCommands;
+import com.pathplanner.lib.commands.PathPlannerAuto;
+
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
@@ -36,8 +50,55 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 
+    /** Hand-written autos by name. The simulator's Run tab lists and plays these. */
+    private final Map<String, Supplier<Command>> m_handCodedAutos = new LinkedHashMap<>();
+    /** Names registered with PathPlanner's NamedCommands (shown in the simulator's Plan tab). */
+    private final List<String> m_namedCommandNames = new ArrayList<>();
+    /** Pick the auto on the dashboard (Elastic / Shuffleboard): hand-coded autos + "PP: <name>" PathPlanner autos. */
+    private final SendableChooser<Command> autoChooser = new SendableChooser<>();
+    /** Set only by the simulator (sim-ui); always null on the real robot. */
+    private Command m_autoOverride = null;
+
     public RobotContainer() {
+        registerNamedCommands(); // must happen before any PathPlanner auto is built
         configureBindings();
+        m_handCodedAutos.put("Drive Forward (5 s)", this::driveForwardAuto);
+        buildAutoChooser();
+    }
+
+    // -- Named commands (used by PathPlanner autos and path event markers) --
+    // Register a command here and it can be used by name in PathPlanner (the app,
+    // or the simulator's Plan tab). Event markers run WHILE the path drives, so
+    // they must not use the drivetrain; drivetrain commands go in autos as steps.
+    private void registerNamedCommands() {
+        // Example: registerNamed("IntakeOn", Commands.runOnce(() -> intake.start(), intake));
+        // None yet: this robot code is a swerve base only.
+    }
+
+    @SuppressWarnings("unused")
+    private void registerNamed(String name, Command command) {
+        NamedCommands.registerCommand(name, command);
+        m_namedCommandNames.add(name);
+    }
+
+    private void buildAutoChooser() {
+        boolean first = true;
+        for (var entry : m_handCodedAutos.entrySet()) {
+            if (first) autoChooser.setDefaultOption(entry.getKey(), entry.getValue().get());
+            else       autoChooser.addOption(entry.getKey(), entry.getValue().get());
+            first = false;
+        }
+        // PathPlanner autos: every deploy/pathplanner/autos/*.auto, shown as "PP: <name>"
+        if (AutoBuilder.isConfigured()) {
+            for (String name : AutoBuilder.getAllAutoNames()) {
+                try {
+                    autoChooser.addOption("PP: " + name, new PathPlannerAuto(name));
+                } catch (Exception e) {
+                    DriverStation.reportError("Could not load PathPlanner auto '" + name + "': " + e.getMessage(), false);
+                }
+            }
+        }
+        SmartDashboard.putData("Auto Chooser", autoChooser);
     }
 
     private void configureBindings() {
@@ -78,6 +139,23 @@ public class RobotContainer {
     }
 
     public Command getAutonomousCommand() {
+        // The simulator can queue a different auto; on the robot nothing sets it.
+        return m_autoOverride != null ? m_autoOverride : autoChooser.getSelected();
+    }
+
+    /** Simulator only: the command the next autonomous enable runs (null = the normal auto). */
+    public void setAutonomousOverride(Command command) { m_autoOverride = command; }
+
+    /** Simulator only: true while an override is queued. */
+    public boolean hasAutonomousOverride() { return m_autoOverride != null; }
+
+    /** Simulator only: the hand-coded autos, by name. */
+    public Map<String, Supplier<Command>> getHandCodedAutos() { return Collections.unmodifiableMap(m_handCodedAutos); }
+
+    /** Simulator only: the registered named commands. */
+    public List<String> getNamedCommandNames() { return Collections.unmodifiableList(m_namedCommandNames); }
+
+    private Command driveForwardAuto() {
         // Simple drive forward auton
         final var idle = new SwerveRequest.Idle();
         return Commands.sequence(
