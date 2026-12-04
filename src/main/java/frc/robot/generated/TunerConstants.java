@@ -77,7 +77,9 @@ public class TunerConstants {
 
     // CAN bus that the devices are located on;
     // All swerve devices must share the same CAN bus
-    public static final CANBus kCANBus = new CANBus("CANivore 9520", "./logs/example.hoot");
+    // "rio" = the roboRIO's built-in CAN port (CAN 2.0), not a CANivore.
+    // If Tuner X regenerates this file, pick the roboRIO bus there or change this back to "rio".
+    public static final CANBus kCANBus = new CANBus("rio", "./logs/example.hoot");
 
     // Measured robot speed (m/s) at 12 V applied output;
     // This is NOT the desired max robot speed - see MaxSpeed in RobotContainer instead;

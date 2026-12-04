@@ -18,7 +18,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import frc.robot.generated.TunerConstants;
 
 /**
- * Team rule: every CAN ID on this robot is between 0 and 13. Fails the build if
+ * Team rules: every device is on the roboRIO's built-in CAN bus ("rio"), and
+ * every CAN ID on this robot is between 0 and 13. Fails the build if
  * TunerConstants or the Tuner X project (tuner-project.json) uses anything else,
  * or if two devices of the same type share an ID (TalonFX, CANcoder and Pigeon
  * each have their own ID range, so a TalonFX and a CANcoder may share one).
@@ -62,6 +63,14 @@ class CanIdTest {
         for (var e : byTypeAndId.entrySet()) {
             assertEquals(1, e.getValue().size(), "Duplicate " + e.getKey() + ": " + e.getValue());
         }
+    }
+
+    /** Team rule: everything is wired to the roboRIO's built-in CAN port, not a CANivore. */
+    @Test
+    void devicesAreOnTheRoboRioCanBus() {
+        assertEquals("rio", TunerConstants.kCANBus.getName(),
+            "TunerConstants.kCANBus must be the roboRIO's built-in CAN bus (\"rio\"). "
+            + "Tuner X regeneration may have set it back to the CANivore.");
     }
 
     @Test
