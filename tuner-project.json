@@ -104,7 +104,7 @@
       "ModuleName": "Back Left",
       "ModuleId": 2,
       "Encoder": {
-        "Id": 19,
+        "Id": 7,
         "Name": "CANCoder Unit 2 ID7",
         "Model": "CANCoder",
         "CANbus": "0C3C81F250374E53202020472B4110FF",
@@ -147,7 +147,7 @@
       "IsModuleValidationComplete": true,
       "ValidatedSteerId": 5,
       "ValidatedDriveId": 6,
-      "ValidatedEncoderId": 19
+      "ValidatedEncoderId": 7
     },
     {
       "ModuleName": "Back Right",
@@ -161,7 +161,7 @@
         "SelectedMotorType": null
       },
       "SteerMotor": {
-        "Id": 19,
+        "Id": 2,
         "Name": "Swerve 1 Turn ID2",
         "Model": "Talon FX vers. F",
         "CANbus": "0C3C81F250374E53202020472B4110FF",
@@ -194,7 +194,7 @@
       "SteerMotorSelectionState": 1,
       "SteerEncoderSelectionState": 1,
       "IsModuleValidationComplete": true,
-      "ValidatedSteerId": 19,
+      "ValidatedSteerId": 2,
       "ValidatedDriveId": 3,
       "ValidatedEncoderId": 4
     }
