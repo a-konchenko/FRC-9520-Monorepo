@@ -41,13 +41,13 @@ public class TunerConstants {
 
     // ── SLOW BUS (ACTIVE): roboRIO CAN 2.0 ─────────────────────────────────────────────
     public static final CANBus kCANBus = new CANBus("rio", "./logs/example.hoot");
-    // The steer motor gets the CANcoder angle over CAN 2.0, so it reacts a few ms late.
-    // The Tuner X defaults (kP 100, kD 0.5) made the wheels oscillate. Tune on the robot:
-    // raise kP in steps of ~10 until the wheels start to wiggle, then back off ~20%.
-    // Keep kD at 0 unless the wheels overshoot.
+    // Steer gains tuned on the robot (2026-12-07): kP 20, kD 0, kS 0 holds the wheels still.
+    // Tuner X defaults (kP 100, kD 0.5, kS 0.1) and kP 50 made the wheels swing slowly
+    // left/right while sitting still. To re-tune: change Slot 0 live in Tuner X on a steer
+    // Talon, then copy the numbers here (the code overwrites Tuner X values on every boot).
     private static final Slot0Configs steerGains = new Slot0Configs()
-        .withKP(50).withKI(0).withKD(0)
-        .withKS(0.1).withKV(1.16).withKA(0)
+        .withKP(20).withKI(0).withKD(0)
+        .withKS(0).withKV(1.16).withKA(0)
         .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
     // How often each CANcoder sends its angle (Hz): 250 Hz = every 4 ms instead of the
     // default 10 ms. Applied in CommandSwerveDrivetrain (speedUpSteerEncoders).
@@ -56,10 +56,11 @@ public class TunerConstants {
 
     // ── FAST BUS (INACTIVE): CANivore / SystemCore CAN FD ──────────────────────────────
     // public static final CANBus kCANBus = new CANBus("CANivore 9520", "./logs/example.hoot");
-    // // Tuner X default steer gains: the fast bus delivers the angle fast enough for them.
+    // // Same tuned steer gains as the slow bus (the Tuner X defaults, kP 100 / kD 0.5,
+    // // oscillated on the CANivore too). Can likely go a bit higher here: re-tune if needed.
     // private static final Slot0Configs steerGains = new Slot0Configs()
-    //     .withKP(100).withKI(0).withKD(0.5)
-    //     .withKS(0.1).withKV(1.16).withKA(0)
+    //     .withKP(20).withKI(0).withKD(0)
+    //     .withKS(0).withKV(1.16).withKA(0)
     //     .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
     // // Same 250 Hz; CAN FD has plenty of room for it.
     // public static final double kSteerEncoderUpdateHz = 250.0;
