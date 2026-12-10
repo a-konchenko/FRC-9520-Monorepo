@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
 
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.Utils;
@@ -75,6 +76,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     /* Swerve request to apply during PathPlanner path following */
     private final SwerveRequest.ApplyRobotSpeeds m_pathApplyRobotSpeeds = new SwerveRequest.ApplyRobotSpeeds();
+    /* Scales PathPlanner's translation output 0..1 (obstacle avoidance slows/stops the robot). */
+    private volatile ToDoubleFunction<ChassisSpeeds> m_pathSpeedScaler = speeds -> 1.0;
 
     /* Swerve requests to apply during SysId characterization */
     private final SwerveRequest.SysIdSwerveTranslation m_translationCharacterization = new SwerveRequest.SysIdSwerveTranslation();
@@ -258,11 +261,16 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
                 this::resetPose,         // Consumer for seeding pose against auto
                 () -> getState().Speeds, // Supplier of current robot speeds
                 // Consumer of ChassisSpeeds and feedforwards to drive the robot
-                (speeds, feedforwards) -> setControl(
-                    m_pathApplyRobotSpeeds.withSpeeds(ChassisSpeeds.discretize(speeds, 0.020))
-                        .withWheelForceFeedforwardsX(feedforwards.robotRelativeForcesXNewtons())
-                        .withWheelForceFeedforwardsY(feedforwards.robotRelativeForcesYNewtons())
-                ),
+                (speeds, feedforwards) -> {
+                    double k = Math.max(0.0, Math.min(1.0, m_pathSpeedScaler.applyAsDouble(speeds)));
+                    var scaled = new ChassisSpeeds(speeds.vxMetersPerSecond * k, speeds.vyMetersPerSecond * k,
+                        speeds.omegaRadiansPerSecond);
+                    setControl(
+                        m_pathApplyRobotSpeeds.withSpeeds(ChassisSpeeds.discretize(scaled, 0.020))
+                            .withWheelForceFeedforwardsX(scale(feedforwards.robotRelativeForcesXNewtons(), k))
+                            .withWheelForceFeedforwardsY(scale(feedforwards.robotRelativeForcesYNewtons(), k))
+                    );
+                },
                 new PPHolonomicDriveController(
                     // PID constants for translation
                     new PIDConstants(10, 0, 0),
@@ -277,6 +285,21 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         } catch (Exception ex) {
             DriverStation.reportError("Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
         }
+    }
+
+    /**
+     * Set a function that scales PathPlanner's robot-relative translation output (0 = stop, 1 = as
+     * planned). Used by obstacle avoidance; rotation is left alone.
+     */
+    public void setPathSpeedScaler(ToDoubleFunction<ChassisSpeeds> scaler) {
+        m_pathSpeedScaler = scaler != null ? scaler : speeds -> 1.0;
+    }
+
+    private static double[] scale(double[] values, double k) {
+        if (k >= 1.0) return values;
+        double[] out = new double[values.length];
+        for (int i = 0; i < values.length; i++) out[i] = values[i] * k;
+        return out;
     }
 
     /**

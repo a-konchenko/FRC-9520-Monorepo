@@ -19,6 +19,7 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.commands.PathPlannerAuto;
+import com.pathplanner.lib.path.PathConstraints;
 
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.DriverStation;
@@ -32,6 +33,8 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.JetsonDepthVision;
+import frc.robot.subsystems.MiniPcVision;
 
 public class RobotContainer {
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
@@ -49,6 +52,13 @@ public class RobotContainer {
     private final CommandXboxController joystick = new CommandXboxController(0);
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
+
+    /** AprilTag poses from the mini PC (MiniPc_Component/), fused into the drivetrain's pose estimate. */
+    public final MiniPcVision vision = new MiniPcVision(drivetrain);
+    /** AprilTag poses from the Jetson (its USB tag cameras and its depth camera's color image). */
+    public final MiniPcVision jetsonTags = new MiniPcVision(drivetrain, JetsonDepthVision.ROOT_TABLE);
+    /** Game pieces + obstacle avoidance from the Jetson's depth camera (Jetson_Component/). */
+    public final JetsonDepthVision depthVision = new JetsonDepthVision(drivetrain);
 
     /** Hand-written autos by name. The simulator's Run tab lists and plays these. */
     private final Map<String, Supplier<Command>> m_handCodedAutos = new LinkedHashMap<>();
@@ -72,10 +82,11 @@ public class RobotContainer {
     // they must not use the drivetrain; drivetrain commands go in autos as steps.
     private void registerNamedCommands() {
         // Example: registerNamed("IntakeOn", Commands.runOnce(() -> intake.start(), intake));
-        // None yet: this robot code is a swerve base only.
+        // Drives to the nearest game piece the Jetson sees (use as an auto step, not an event marker).
+        registerNamed("DriveToGamePiece", depthVision.driveToNearestGamePiece(
+            new PathConstraints(2.0, 2.0, Math.toRadians(360), Math.toRadians(540)), 0.45));
     }
 
-    @SuppressWarnings("unused")
     private void registerNamed(String name, Command command) {
         NamedCommands.registerCommand(name, command);
         m_namedCommandNames.add(name);
