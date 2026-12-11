@@ -31,6 +31,7 @@ import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 
+import frc.robot.autonomy.CollectGamePiecesCommand;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.JetsonDepthVision;
@@ -73,6 +74,8 @@ public class RobotContainer {
         registerNamedCommands(); // must happen before any PathPlanner auto is built
         configureBindings();
         m_handCodedAutos.put("Drive Forward (5 s)", this::driveForwardAuto);
+        // Depth camera: go for the densest cluster of game pieces, avoiding obstacles, scan / explore when none are seen.
+        m_handCodedAutos.put("Collect Game Pieces (vision)", () -> new CollectGamePiecesCommand(drivetrain, depthVision));
         buildAutoChooser();
     }
 
@@ -83,8 +86,12 @@ public class RobotContainer {
     private void registerNamedCommands() {
         // Example: registerNamed("IntakeOn", Commands.runOnce(() -> intake.start(), intake));
         // Drives to the nearest game piece the Jetson sees (use as an auto step, not an event marker).
-        registerNamed("DriveToGamePiece", depthVision.driveToNearestGamePiece(
-            new PathConstraints(2.0, 2.0, Math.toRadians(360), Math.toRadians(540)), 0.45));
+        PathConstraints pieceConstraints = new PathConstraints(2.0, 2.0, Math.toRadians(360), Math.toRadians(540));
+        registerNamed("DriveToGamePiece", depthVision.driveToNearestGamePiece(pieceConstraints, 0.45));
+        // Pathfinds to the best piece in the densest cluster the Jetson has seen.
+        registerNamed("DriveToGamePieceCluster", depthVision.driveToBestCluster(pieceConstraints, 0.45));
+        // Collects pieces (steering around obstacles) until the auto / step ends. Give it a timeout in the auto.
+        registerNamed("CollectGamePieces", new CollectGamePiecesCommand(drivetrain, depthVision));
     }
 
     private void registerNamed(String name, Command command) {

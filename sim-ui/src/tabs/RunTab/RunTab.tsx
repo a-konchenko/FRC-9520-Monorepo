@@ -20,11 +20,14 @@ import { VisionLayer } from './VisionLayer';
 import { CameraPanel } from './CameraPanel';
 import { MechPanel } from './MechPanel';
 import { FuelLayer } from './FuelLayer';
+import { DepthLayer } from './DepthLayer';
+import { WorldPanel, type WorldTool } from './WorldPanel';
 import { unavailableNote, useFeatures, type FeatureKey } from '../../features';
 import { FeaturesPanel, UnavailablePanel } from '../../components/Unavailable';
 
-type Tool = 'none' | 'place' | 'kidnap';
-interface Layers { plan: boolean; setpoint: boolean; truth: boolean; estimate: boolean; traces: boolean; tags: boolean; cameras: boolean; vision: boolean; shots: boolean; fuel: boolean; }
+type Tool = 'none' | 'place' | 'kidnap' | WorldTool;
+interface Layers { plan: boolean; setpoint: boolean; truth: boolean; estimate: boolean; traces: boolean; tags: boolean; cameras: boolean; vision: boolean; shots: boolean; fuel: boolean; world: boolean; autonomy: boolean; }
+const DEFAULT_LAYERS: Layers = { plan: true, setpoint: true, truth: true, estimate: true, traces: true, tags: true, cameras: true, vision: true, shots: true, fuel: true, world: true, autonomy: true };
 interface Placement { x: number; y: number; deg: number; } // placement error, cm / cm / degrees
 
 const KIND_LABEL: Record<RunKind, string> = { 0: 'Auto', 1: 'Path', 2: 'Hand-coded' };
@@ -39,6 +42,7 @@ export function RunTab({ variant, runRequest }: { variant: Variant; runRequest: 
   const pp = features.has('pathplanner');
   const hasCams = features.has('cameras');
   const hasFuel = features.has('fuel');
+  const hasDepth = features.has('depth');
 
   // ── live robot state ──────────────────────────────────────────────────────
   // truth + estimate arrive together (same robot loop) — see /Sim/TruthEstimate
@@ -69,7 +73,8 @@ export function RunTab({ variant, runRequest }: { variant: Variant; runRequest: 
   // ── settings (persisted per browser) ──────────────────────────────────────
   const [drift, setDrift] = useState<DriftSettings>(() => load('drift', DRIFT_PRESETS.welltuned.s));
   const [seed, setSeed] = useState<number>(() => load('seed', 9520));
-  const [layers, setLayers] = useState<Layers>(() => load('runLayers2', { plan: true, setpoint: true, truth: true, estimate: true, traces: true, tags: true, cameras: true, vision: true, shots: true, fuel: true }));
+  // Merge, so a layer added later still gets its default
+  const [layers, setLayers] = useState<Layers>(() => ({ ...DEFAULT_LAYERS, ...load('runLayers2', DEFAULT_LAYERS) }));
   // Merge per camera, so a setting added later still gets its default
   const [cams, setCams] = useState<Record<CamKey, CamSettings>>(() => {
     const stored = load('cams', CAM_DEFAULTS);
@@ -201,6 +206,7 @@ export function RunTab({ variant, runRequest }: { variant: Variant; runRequest: 
   const [drag, setDrag] = useState<{ x: number; y: number; th: number; free: boolean } | null>(null);
   const onDown = (p: FieldPointer) => {
     if (tool === 'none') return;
+    if (tool === 'piece') { sendAction('world/addPiece', [p.x, p.y]); return; } // stays on: click again for more
     setDrag({ x: p.x, y: p.y, th: (tool === 'kidnap' ? truth?.[2] : estimate?.[2]) ?? 0, free: p.shift });
   };
   const onMove = (p: FieldPointer) => {
@@ -213,6 +219,7 @@ export function RunTab({ variant, runRequest }: { variant: Variant; runRequest: 
     const th = drag.free ? drag.th : snapAngle(drag.th);
     if (tool === 'place') { sendAction('placeRobot', [drag.x, drag.y, th]); clearTraces(); }
     else if (tool === 'kidnap') sendAction('kidnap', [drag.x, drag.y, th]);
+    else if (tool === 'obstacle') sendAction('world/addObstacle', [drag.x, drag.y, th]);
     setDrag(null); setTool('none');
   };
 
@@ -293,6 +300,7 @@ export function RunTab({ variant, runRequest }: { variant: Variant; runRequest: 
             {layers.plan && activePts.length > 1 && <Trace points={activePts} className="trace trace-active" />}
 
             {scrubT == null && hasFuel && <FuelLayer truth={truth} size={size} showFuel={layers.fuel} />}
+            {scrubT == null && hasDepth && <DepthLayer estimate={estimate} showWorld={layers.world} showAutonomy={layers.autonomy} />}
             {replay ? (
               <>
                 {layers.traces && <Trace points={replayUpTo.map((f) => [f.est[0], f.est[1]])} className="trace trace-estimate" />}
@@ -319,7 +327,11 @@ export function RunTab({ variant, runRequest }: { variant: Variant; runRequest: 
             {drag && <RobotShape pose={[drag.x, drag.y, drag.free ? drag.th : snapAngle(drag.th)]} size={size} style="placing" />}
           </FieldView>
           {tool !== 'none' && (
-            <div className="field-banner">{tool === 'place' ? 'Click to place the robot (estimate + truth). Drag to aim. Shift = free angle.' : 'Click where the robot REALLY is. The robot code is not told.'}</div>
+            <div className="field-banner">{
+              tool === 'place' ? 'Click to place the robot (estimate + truth). Drag to aim. Shift = free angle.'
+              : tool === 'kidnap' ? 'Click where the robot REALLY is. The robot code is not told.'
+              : tool === 'piece' ? 'Click to drop game pieces. Click + Piece again to stop.'
+              : 'Click to put another robot on the field. Drag to aim (it patrols along that heading).'}</div>
           )}
         </div>
 
@@ -336,9 +348,11 @@ export function RunTab({ variant, runRequest }: { variant: Variant; runRequest: 
           <Toggle label={<><i className="swatch swatch-estimate" />Estimate — what the code believes</>} checked={layers.estimate} onChange={(v) => setLayers({ ...layers, estimate: v })} />
           <Toggle label={<><i className="swatch swatch-truth" />Truth — where it really is</>} checked={layers.truth} onChange={(v) => setLayers({ ...layers, truth: v })} />
           <Toggle label={<><i className="swatch swatch-cam" />Camera views + sightlines</>} checked={layers.cameras} onChange={(v) => setLayers({ ...layers, cameras: v })} unavailable={hasCams ? undefined : 'cameras'} />
-          <Toggle label={<><i className="swatch swatch-fused" />Vision measurements used</>} checked={layers.vision} onChange={(v) => setLayers({ ...layers, vision: v })} unavailable={hasCams ? undefined : 'cameras'} />
+          <Toggle label={<><i className="swatch swatch-fused" />Poses the tag cameras report</>} checked={layers.vision} onChange={(v) => setLayers({ ...layers, vision: v })} unavailable={hasCams ? undefined : 'cameras'} />
+          <Toggle label={<><i className="swatch swatch-piece" />Game pieces (FUEL) + other robots</>} checked={layers.world} onChange={(v) => setLayers({ ...layers, world: v })} unavailable={hasDepth ? undefined : 'depth'} />
+          <Toggle label={<><i className="swatch swatch-risk" />Autonomy — known obstacles, risk, route</>} checked={layers.autonomy} onChange={(v) => setLayers({ ...layers, autonomy: v })} unavailable={hasDepth ? undefined : 'depth'} />
           <Toggle label={<><i className="swatch swatch-shot" />Fuel shots</>} checked={layers.shots} onChange={(v) => setLayers({ ...layers, shots: v })} unavailable={hasFuel ? undefined : 'fuel'} />
-          <Toggle label={<><i className="swatch swatch-fuel" />FUEL on the field + intake</>} checked={layers.fuel} onChange={(v) => setLayers({ ...layers, fuel: v })} unavailable={hasFuel ? undefined : 'fuel'} />
+          <Toggle label={<><i className="swatch swatch-fuel" />Robot intake zone (FUEL scoring)</>} checked={layers.fuel} onChange={(v) => setLayers({ ...layers, fuel: v })} unavailable={hasFuel ? undefined : 'fuel'} />
           <Toggle label="Traces" checked={layers.traces} onChange={(v) => setLayers({ ...layers, traces: v })} />
           <Toggle label="AprilTag IDs" checked={layers.tags} onChange={(v) => setLayers({ ...layers, tags: v })} />
         </section>
@@ -371,6 +385,9 @@ export function RunTab({ variant, runRequest }: { variant: Variant; runRequest: 
         <FeaturesPanel />
         <UnavailablePanel feature="cameras">
           <CameraPanel cams={cams} setCam={(k, c) => setCams((all) => ({ ...all, [k]: c }))} />
+        </UnavailablePanel>
+        <UnavailablePanel feature="depth">
+          <WorldPanel tool={tool === 'piece' || tool === 'obstacle' ? tool : null} setTool={(t) => setTool(t ?? 'none')} />
         </UnavailablePanel>
         <UnavailablePanel feature={['mechanisms', 'fuel']}>
           <MechPanel fuel={fuel} setFuel={setFuel} />

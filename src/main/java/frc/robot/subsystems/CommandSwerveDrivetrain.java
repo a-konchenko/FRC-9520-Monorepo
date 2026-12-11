@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.function.ToDoubleFunction;
+import java.util.function.UnaryOperator;
 
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.Utils;
@@ -76,8 +76,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     /* Swerve request to apply during PathPlanner path following */
     private final SwerveRequest.ApplyRobotSpeeds m_pathApplyRobotSpeeds = new SwerveRequest.ApplyRobotSpeeds();
-    /* Scales PathPlanner's translation output 0..1 (obstacle avoidance slows/stops the robot). */
-    private volatile ToDoubleFunction<ChassisSpeeds> m_pathSpeedScaler = speeds -> 1.0;
+    /* Adjusts PathPlanner's robot-relative output (obstacle avoidance steers / slows the robot). */
+    private volatile UnaryOperator<ChassisSpeeds> m_pathSpeedFilter = UnaryOperator.identity();
 
     /* Swerve requests to apply during SysId characterization */
     private final SwerveRequest.SysIdSwerveTranslation m_translationCharacterization = new SwerveRequest.SysIdSwerveTranslation();
@@ -262,11 +262,16 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
                 () -> getState().Speeds, // Supplier of current robot speeds
                 // Consumer of ChassisSpeeds and feedforwards to drive the robot
                 (speeds, feedforwards) -> {
-                    double k = Math.max(0.0, Math.min(1.0, m_pathSpeedScaler.applyAsDouble(speeds)));
-                    var scaled = new ChassisSpeeds(speeds.vxMetersPerSecond * k, speeds.vyMetersPerSecond * k,
-                        speeds.omegaRadiansPerSecond);
+                    ChassisSpeeds filtered = m_pathSpeedFilter.apply(speeds);
+                    // Feedforwards are only valid along the planned direction: keep the share the
+                    // filtered velocity still has along it (1 = unchanged, 0 = stopped / turned away).
+                    double planned2 = speeds.vxMetersPerSecond * speeds.vxMetersPerSecond
+                        + speeds.vyMetersPerSecond * speeds.vyMetersPerSecond;
+                    double k = filtered == speeds || planned2 < 1e-6 ? 1.0
+                        : Math.max(0.0, Math.min(1.0, (filtered.vxMetersPerSecond * speeds.vxMetersPerSecond
+                            + filtered.vyMetersPerSecond * speeds.vyMetersPerSecond) / planned2));
                     setControl(
-                        m_pathApplyRobotSpeeds.withSpeeds(ChassisSpeeds.discretize(scaled, 0.020))
+                        m_pathApplyRobotSpeeds.withSpeeds(ChassisSpeeds.discretize(filtered, 0.020))
                             .withWheelForceFeedforwardsX(scale(feedforwards.robotRelativeForcesXNewtons(), k))
                             .withWheelForceFeedforwardsY(scale(feedforwards.robotRelativeForcesYNewtons(), k))
                     );
@@ -288,11 +293,12 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
 
     /**
-     * Set a function that scales PathPlanner's robot-relative translation output (0 = stop, 1 = as
-     * planned). Used by obstacle avoidance; rotation is left alone.
+     * Set a function that adjusts PathPlanner's robot-relative output before it is applied
+     * (obstacle avoidance steers around / slows for obstacles). Return the same object for
+     * "unchanged". Null removes the filter.
      */
-    public void setPathSpeedScaler(ToDoubleFunction<ChassisSpeeds> scaler) {
-        m_pathSpeedScaler = scaler != null ? scaler : speeds -> 1.0;
+    public void setPathSpeedFilter(UnaryOperator<ChassisSpeeds> filter) {
+        m_pathSpeedFilter = filter != null ? filter : UnaryOperator.identity();
     }
 
     private static double[] scale(double[] values, double k) {

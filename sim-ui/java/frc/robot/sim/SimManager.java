@@ -30,12 +30,12 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
  * Robot.simulationPeriodic() every 20 ms loop, after the robot code's own
  * periodic work. Nothing in this package runs on the real roboRIO.
  *
- * This robot code is a swerve base only, so the simulator here covers the
- * drivetrain: truth vs estimate, drift, pause/step, place/kidnap, test drives
- * hand-coded and PathPlanner autos (Play, plan + setpoint, exact preview). The
- * cameras, mechanisms and FUEL parts of the full simulator need robot code this
- * project doesn't have; the UI still shows them, marked unavailable (see
- * FEATURES and sim-ui/src/features.ts).
+ * Covers the drivetrain (truth vs estimate, drift, pause/step, place/kidnap,
+ * test drives, hand-coded and PathPlanner autos), the coprocessors (Mini PC and
+ * Jetson AprilTag cameras, the Jetson depth camera) and a world of game pieces
+ * and other robots for the depth-camera autonomy, with the FUEL physics (FieldFuel).
+ * Mechanisms and FUEL scoring (shooter, intake) need robot code this project doesn't have; the UI still shows them, marked
+ * unavailable (see FEATURES and sim-ui/src/features.ts).
  */
 public class SimManager {
     /**
@@ -43,7 +43,7 @@ public class SimManager {
      * everything else (cameras, mechanisms, fuel) unavailable.
      * Add a key here when the robot code and sim gain that part.
      */
-    static final String[] FEATURES = { "drive", "drift", "clock", "fields", "handCoded", "pathplanner" };
+    static final String[] FEATURES = { "drive", "drift", "clock", "fields", "handCoded", "pathplanner", "cameras", "depth", "fieldFuel" };
 
     private final CommandSwerveDrivetrain drivetrain;
     private final DriftModel  drift = new DriftModel();
@@ -54,6 +54,12 @@ public class SimManager {
     private final SimControl  control;
     private final PathLogging pathLogging = new PathLogging(nt);
     private final PlanPreview planPreview = new PlanPreview(nt);
+    /** Game pieces and other robots on the field. */
+    private final SimWorldObjects objects;
+    /** Mini PC + Jetson AprilTag cameras (publish /MiniPCVision, /JetsonVision like the real ones). */
+    private final CoprocessorSim coprocessors;
+    /** Jetson depth camera: game pieces + obstacles (publishes /JetsonVision/depth). */
+    private final DepthCameraSim depthCamera;
     /** Fields the UI can pick (/Sim/Control/field): the 2026 game field and the B8 practice space. */
     private final Map<String, FieldModel> fields = new LinkedHashMap<>();
     private FieldModel field;
@@ -71,7 +77,10 @@ public class SimManager {
         for (String id : new String[] { FieldModel.REBUILT_2026, FieldModel.B8 }) fields.put(id, new FieldModel(id));
         this.field      = fields.get(FieldModel.REBUILT_2026);
         this.world      = new WorldModel(drivetrain, drift);
+        this.objects    = new SimWorldObjects(nt, field);
         this.control    = new SimControl(this, container, nt);
+        this.coprocessors = new CoprocessorSim(nt, world);
+        this.depthCamera  = new DepthCameraSim(nt, world, objects);
 
         publishStatic();
         System.out.println("[Sim] SimManager ready — open the web UI at http://localhost:5173");
@@ -96,7 +105,7 @@ public class SimManager {
         publishTags("andymark", AprilTagFields.k2026RebuiltAndymark);
         publishTags("welded",   AprilTagFields.k2026RebuiltWelded);
         publishLayout("b8", fields.get(FieldModel.B8).tags); // B8 has no tags yet: an empty array
-        // No vision code here; the sim's 2026 field uses the AndyMark layout
+        // The robot code (drivetrain, Mini PC / Jetson services) uses the AndyMark layout
         nt.string("Field/robotCodeVariant", "andymark");
     }
 
@@ -156,6 +165,11 @@ public class SimManager {
         pathLogging.update();
         planPreview.update();
 
+        // The world and the coprocessor cameras (see CoprocessorSim / DepthCameraSim).
+        objects.update(world.getTruth(), 0.020, field.length, field.width, this::placeRobot);
+        coprocessors.update(field.tags);
+        depthCamera.update(field.length, field.width);
+
         if (pendingSchedule != null && DriverStation.isEnabled()) {
             CommandScheduler.getInstance().schedule(pendingSchedule);
             pendingSchedule = null;
@@ -181,6 +195,7 @@ public class SimManager {
         cancelTestDrive();
         control.stop();
         field = next;
+        objects.setField(next);
         placeRobot(next.defaultStartPose());
         System.out.printf("[Sim] Field: %s (%.3f × %.3f m)%n", next.name, next.length, next.width);
     }

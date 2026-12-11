@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robot Vision</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Robot Vision</h1>
+    <form id="connect-form">
+      <label for="address">Device</label>
+      <input id="address" spellcheck="false" placeholder="10.95.20.11:5800">
+      <button type="submit">Connect</button>
+      <select id="device-preset" title="Saved devices"></select>
+    </form>
+    <div class="pills">
+      <span id="pill-api" class="pill bad">API: offline</span>
+      <span id="pill-nt" class="pill bad">Robot NT: —</span>
+      <span id="pill-info" class="pill muted"></span>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="cameras">Cameras</button>
+    <button data-tab="calibration">Calibration</button>
+    <button data-tab="depth" class="jetson-only">Depth camera</button>
+    <button data-tab="pieces" class="jetson-only">Game pieces</button>
+    <button data-tab="obstacles" class="jetson-only">Obstacles</button>
+    <button data-tab="detector">Detector</button>
+    <button data-tab="pose">Pose &amp; Field</button>
+    <button data-tab="nt">NetworkTables</button>
+    <button data-tab="system">Backup &amp; System</button>
+  </nav>
+
+  <div id="savebar" hidden>
+    <span>Unsaved changes</span>
+    <button id="btn-save" class="primary">Save &amp; Apply</button>
+    <button id="btn-revert">Revert</button>
+    <span id="save-error" class="error"></span>
+  </div>
+
+  <main>
+    <section id="tab-dashboard" class="tab active">
+      <div class="card jetson-only" id="dash-depth">
+        <h2>Depth camera <span class="pill muted" id="dd-state"></span></h2>
+        <div class="row">
+          <div class="grow"><img id="dd-color" alt="depth camera color"></div>
+          <div class="grow"><img id="dd-map" alt="obstacle map"></div>
+        </div>
+        <div class="stats" id="dd-stats"></div>
+        <div id="dd-summary"></div>
+      </div>
+      <div id="dash-cams" class="grid"></div>
+      <div class="card">
+        <h2>Field</h2>
+        <p class="hint">Robot pose from each camera (arrow = heading). Blue = field tags, green = tags in use.</p>
+        <canvas id="field" width="1000" height="500"></canvas>
+      </div>
+    </section>
+
+    <section id="tab-cameras" class="tab">
+      <div class="row">
+        <div class="card narrow">
+          <h2>Cameras</h2>
+          <ul id="cam-list" class="list"></ul>
+          <button id="btn-add-cam">+ Add camera</button>
+          <button id="btn-dup-cam">Duplicate</button>
+          <button id="btn-del-cam" class="danger">Delete</button>
+        </div>
+        <div class="card grow" id="cam-form"></div>
+        <div class="card preview">
+          <h2>Live</h2>
+          <img id="cam-preview" alt="camera stream">
+          <div id="cam-preview-stats" class="stats"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-calibration" class="tab">
+      <div class="row jetson-only">
+        <div class="card grow" id="depth-cal">
+          <h2>Depth camera mounting</h2>
+          <p class="hint">The depth camera's lens is calibrated at the factory. What matters is where it sits on the robot.</p>
+          <fieldset><legend>1 · Floor (height, pitch, roll)</legend>
+            <p class="hint">Robot on a flat floor, nothing in the lower half of the view but floor. Measures the camera's height and tilt from the floor plane.</p>
+            <div class="buttons"><button id="dc-floor">Measure floor</button><button id="dc-floor-save" class="primary" disabled>Save height / pitch / roll</button></div>
+            <pre id="dc-floor-out"></pre>
+          </fieldset>
+          <fieldset><legend>2 · AprilTags (full mount, incl. x, y, yaw)</legend>
+            <p class="hint">Needs “AprilTags on depth camera” on. Put the robot at a known field spot facing a known heading, with tags in view. Example: bumpers against a wall, centered on a marked line.</p>
+            <label class="field"><span class="label">Robot X on field (m)</span><input id="dc-x" type="number" step="any" value="0"></label>
+            <label class="field"><span class="label">Robot Y on field (m)</span><input id="dc-y" type="number" step="any" value="0"></label>
+            <label class="field"><span class="label">Robot heading (°)</span><input id="dc-h" type="number" step="any" value="0"></label>
+            <div class="buttons"><button id="dc-tags">Compute from tags</button><button id="dc-tags-save" class="primary" disabled>Save full mount</button></div>
+            <pre id="dc-tags-out"></pre>
+          </fieldset>
+          <fieldset><legend>3 · Factory intrinsics</legend>
+            <pre id="dc-intr"></pre>
+            <div class="buttons"><button id="dc-intr-copy">Copy into settings</button></div>
+            <p class="hint">Only needed if the camera's SDK can't report them. Then turn on “Override intrinsics” on the Depth camera tab.</p>
+          </fieldset>
+        </div>
+        <div class="card preview"><h2>Depth camera</h2><img id="dc-preview" alt="depth camera"></div>
+      </div>
+      <div class="row">
+        <div class="card narrow">
+          <h2>Calibrate</h2>
+          <label>Camera <select id="cal-cam"></select></label>
+          <p class="hint">Print a chessboard and tape it to something flat. Count <b>inner</b> corners
+            (a 10×7-square board has 9×6). Measure one square edge in meters.</p>
+          <label>Inner corners across <input id="cal-cols" type="number" value="9" min="3"></label>
+          <label>Inner corners down <input id="cal-rows" type="number" value="6" min="3"></label>
+          <label>Square size (m) <input id="cal-square" type="number" value="0.025" step="0.001"></label>
+          <div class="buttons">
+            <button id="cal-start" class="primary">Start</button>
+            <button id="cal-snap" disabled>Snapshot</button>
+            <button id="cal-compute" disabled>Compute</button>
+            <button id="cal-save" disabled class="primary">Save to camera</button>
+            <button id="cal-cancel" disabled>Cancel</button>
+          </div>
+          <p id="cal-status" class="hint"></p>
+          <p class="hint">Take 15–30 snapshots: near and far, tilted left/right/up/down, and with the
+            board in every corner of the image. Calibrate at the resolution you will run.
+            RMS under ~0.5 px is good; over 1 px, redo it.</p>
+          <pre id="cal-result"></pre>
+        </div>
+        <div class="card grow preview">
+          <img id="cal-preview" alt="camera stream">
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-depth" class="tab">
+      <div class="row">
+        <div class="card grow" id="depth-form"></div>
+        <div class="card preview">
+          <h2>Live <span class="views" data-target="dp-preview"><button data-view="color" class="active">color</button><button data-view="depth">depth</button><button data-view="map">map</button></span></h2>
+          <img id="dp-preview" alt="depth camera stream">
+          <div class="stats" id="dp-stats"></div>
+          <pre id="dp-info"></pre>
+        </div>
+      </div>
+    </section>
+    <section id="tab-pieces" class="tab">
+      <div class="row">
+        <div class="card grow" id="pieces-form"></div>
+        <div class="card preview">
+          <h2>Detections</h2>
+          <img id="gp-preview" alt="game piece detections">
+          <div class="stats" id="gp-stats"></div>
+          <table id="gp-table"></table>
+          <div class="buttons"><button id="gp-capture">Capture training image</button></div>
+          <p class="hint" id="gp-capture-out"></p>
+        </div>
+      </div>
+    </section>
+    <section id="tab-obstacles" class="tab">
+      <div class="row">
+        <div class="card grow" id="obstacles-form"></div>
+        <div class="card preview">
+          <h2>Obstacle map</h2>
+          <p class="hint">Top-down, robot in the middle facing up. Rings every 1 m. Red = obstacles, orange dots = game pieces.</p>
+          <img id="ob-preview" alt="obstacle map">
+          <table id="ob-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-detector" class="tab"><div class="card" id="detector-form"></div></section>
+    <section id="tab-pose" class="tab">
+      <div class="card" id="pose-form"></div>
+      <div class="card" id="field-form"></div>
+    </section>
+    <section id="tab-nt" class="tab">
+      <div class="card" id="nt-form"></div>
+      <div class="card">
+        <h2>Connection</h2>
+        <pre id="nt-status"></pre>
+        <h2>Topics published</h2>
+        <pre id="nt-topics"></pre>
+      </div>
+    </section>
+    <section id="tab-system" class="tab">
+      <div class="card">
+        <h2>Backup</h2>
+        <p class="hint">Settings (including calibrations) live on the mini PC. Download a copy to keep in git.</p>
+        <button id="btn-export">Download settings.json</button>
+        <label class="file">Upload settings.json <input id="file-import" type="file" accept=".json"></label>
+        <h2>Raw settings</h2>
+        <p class="hint">Edit directly, then Apply JSON.</p>
+        <textarea id="raw-json" spellcheck="false"></textarea>
+        <button id="btn-raw-apply">Apply JSON</button>
+        <h2>Service</h2>
+        <button id="btn-restart" class="danger">Restart vision service</button>
+        <pre id="sys-info"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="depth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

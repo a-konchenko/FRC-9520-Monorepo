@@ -57,5 +57,9 @@
     "edu.wpi.first.math.**.proto.*",
     "edu.wpi.first.math.**.struct.*",
   ],
-  "java.dependency.enableDependencyCheckup": false
+  "java.dependency.enableDependencyCheckup": false,
+  // Python vision code (MiniPc_Component, Jetson_Component). Create the venv with:
+  //   python3 -m venv .venv-vision && .venv-vision/bin/pip install -r MiniPc_Component/requirements.txt
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv-vision/bin/python",
+  "python.analysis.extraPaths": ["MiniPc_Component", "Jetson_Component"]
 }

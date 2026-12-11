@@ -7,7 +7,8 @@ const params = new URLSearchParams(window.location.search);
 export const ntHost = params.get('robot') ?? (window.location.hostname || 'localhost');
 
 export const nt = new NT4Client(ntHost, 'sim-ui');
-nt.subscribe(['/Sim/', '/SmartDashboard/', '/PathPlanner/'], true, 0.02);
+// /Autonomy, /MiniPCVision, /JetsonVision: what the robot code and the (simulated) coprocessors publish.
+nt.subscribe(['/Sim/', '/SmartDashboard/', '/PathPlanner/', '/Autonomy/', '/MiniPCVision/', '/JetsonVision/'], true, 0.02);
 
 // Coalesce NT updates (50 Hz+) into at most one React render per animation frame.
 let frameVersion = 0;

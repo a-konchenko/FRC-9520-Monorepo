@@ -1,0 +1,14 @@
+# Shared with MiniPc_Component (WPILib 2026 versions)
+robotpy-apriltag>=2026.2,<2027
+pyntcore>=2026.2,<2027
+robotpy-wpimath>=2026.2,<2027
+numpy>=1.26
+# JetPack ships OpenCV; this is only installed if the venv can't see it.
+# opencv-python-headless>=4.9
+#
+# Installed separately by scripts/install.sh (they need Jetson-specific builds):
+#   torch + torchvision  (NVIDIA's CUDA builds for your JetPack)
+#   ultralytics          (YOLO)
+#   pyzed                (ZED SDK installer -> get_python_api.py)       for ZED X Mini
+#   pyorbbecsdk2         (pip)                                          for Orbbec-based cameras
+#   pyrealsense2         (librealsense build)                           for RealSense

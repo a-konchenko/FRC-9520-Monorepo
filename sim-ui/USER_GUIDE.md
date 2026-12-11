@@ -5,8 +5,8 @@ robot code (the 2026-27 swerve base). You don't need to know the robot code to
 follow it.
 
 > The simulator was built for last season's robot and then cut down to fit this
-> code, which is only a swerve drivetrain for now. Some parts of the screen are
-> greyed out and marked **Unavailable**. Those parts wait until the robot gets
+> code: a swerve drivetrain, the Mini PC / Jetson vision and the depth-camera
+> autonomy. Some parts of the screen are greyed out and marked **Unavailable**. Those parts wait until the robot gets
 > the code they need. See [What is unavailable and why](#9-what-is-unavailable-and-why).
 
 ---
@@ -197,6 +197,15 @@ If the sim runs on a teammate's laptop on the same network, open
 | **Orange outline** | **Setpoint**: where the path follower wants the robot *right now* |
 | Small orange arrows on the wheels | Each swerve module's direction and speed |
 | Black bars with numbers | AprilTags (2026 field only) |
+| Green / blue / purple wedges | What each camera sees: Mini PC tag cameras (green), Jetson tag camera (blue), depth camera (purple). Dashed lines go to the tags a camera sees |
+| Small green circle with a tick | The robot pose a tag camera just reported (the robot code blends it into the estimate) |
+| Yellow dots | Game pieces (the truth; the robot only knows about the ones its depth camera has seen) |
+| Grey squares | Other robots. Only the depth camera can see them |
+| Dashed coloured boxes | Obstacles the **robot code** knows about, coloured by collision risk: green = safe, amber, red = about to hit. A pink arrow = it is moving |
+| Dashed yellow rings | Pieces the robot code remembers; bigger ring = more pieces around it |
+| Orange crosshair + circle | The piece the collect auto is going for, and the middle of its cluster |
+| Dashed light-blue line | The route the collect auto is following around the obstacles it knows |
+| Grey → coloured arrow from the robot | Avoidance: the velocity asked for (grey) and the one actually driven (coloured by risk) |
 
 ### The chart under the field
 
@@ -215,7 +224,12 @@ Click or drag on the chart to **scrub** back through it (it says REPLAY).
 - **Layers**: turn things on the field on and off.
 - **Run / Last run**: results of the last Play.
 - **Simulator features**: what works with this code (✓) and what is unavailable (✕), with what each one needs.
-- **Cameras**, **Fuel**, **Mechanisms**: greyed out, unavailable.
+- **Cameras**: the Mini PC tag cameras, the Jetson tag camera (off by default) and the
+  Jetson depth camera. Each can be turned off, made noisier or slower, lose frames,
+  or be mounted slightly wrong (mount error) to see what that does to the robot.
+- **Game pieces & other robots**: set up the field for the depth-camera autonomy, plus
+  the counters (collected, collisions, closest approach) and what the autonomy is doing.
+- **Fuel**, **Mechanisms**: greyed out, unavailable.
 - **Placement error**: how far from where it should be the robot is "set down" when you press Play.
 - **Localization now**: current position and heading error.
 - **Drift**: how imperfect the wheels and gyro are (see below).
@@ -255,7 +269,10 @@ A PathPlanner-style editor for drawing paths and building autos. See
 
 1. Press **Kidnap** and click somewhere near the robot.
 2. Only the solid robot moves. The robot program still believes the old spot.
-   This robot code has no cameras yet, so nothing corrects it. Press **Sync truth** to fix it.
+3. Within a second the Mini PC cameras see AprilTags from the new spot and the
+   dashed estimate jumps back onto the truth (green circles = the poses they report).
+4. Turn the **Mini PC** camera off and kidnap again: now nothing corrects it. Press
+   **Sync truth** to fix it. Facing away from all tags has the same effect.
 
 ### Spinning and the gyro
 
@@ -282,8 +299,42 @@ The hand-coded **Drive Forward (5 s)** auto (under **Hand-coded**) runs the same
 
 1. **Placement error** → **Random (±10 cm)**.
 2. **▶ Play** *Example Auto*. The robot program thinks it starts exactly on the
-   path, but the truth starts a few centimeters off. With no cameras to notice,
-   the error stays for the whole auto: the path is driven perfectly, in the wrong place.
+   path, but the truth starts a few centimeters off. With the cameras off, the error
+   stays for the whole auto: the path is driven perfectly, in the wrong place. With
+   the Mini PC on, the error shrinks as soon as the cameras see tags.
+
+### FUEL on the field
+
+**FUEL sim** (in **Game pieces (FUEL) & other robots**, on by default) stages the
+504 match FUEL: 408 in the NEUTRAL ZONE, 24 in each DEPOT and 24 in each OUTPOST
+CHUTE. The balls roll, bounce off the walls, HUBs, TOWERs and OUTPOSTs, and are
+pushed by our robot and the other robots. They roll over BUMPs and under TRENCHes.
+**Restage FUEL** puts them back. **Blue chute** / **Red chute** let that OUTPOST's
+FUEL roll out. Turning FUEL sim off clears the field; pieces you add then lie still
+and robots drive through them.
+
+There is no shooter and no intake. Only the **Pickup stand-in** toggle takes balls
+off the floor (any ball touching the strip in front of the bumper). With it off,
+the robot just pushes FUEL around.
+
+### Collect game pieces with the depth camera
+
+1. In **Game pieces (FUEL) & other robots** press **Test setup**. The floor is
+   cleared (match FUEL too), and the robot is put in the neutral zone with one
+   piece close by, a cluster of six farther away, and two other robots parked in the way.
+2. Run tab → **Hand-coded** → **Collect Game Pieces (vision)** → **▶ Play**.
+3. Watch it: it turns to look around (*scan*), picks the piece worth the most
+   (crowded areas beat single pieces unless they are much farther), plans a route
+   (light-blue line) around the robots it has seen and drives its intake over the
+   pieces. **Collected** counts what the pickup stand-in took.
+4. Tick **Other robots patrol** and play again. The autonomy now also has to dodge
+   robots that move. The only depth camera is at the front, so a robot that drives into it
+   from the side or behind can still hit it (the **Collisions** counter).
+5. **Scatter pieces** for random clusters, **+ Piece** / **+ Robot** to place your
+   own (click on the field; drag to aim a robot).
+
+Avoidance only runs in autonomous. PathPlanner autos get it too: their paths bend
+around obstacles the depth camera sees, and the robot slows or stops when it can't.
 
 ### Freeze time
 
@@ -452,9 +503,8 @@ kept on screen, greyed out with an **Unavailable** label, and listed in the
 
 | Part | Unavailable because the robot code has no… | What it will do once added |
 |---|---|---|
-| **Cameras** (Limelight 3/4, PhotonVision) | Vision subsystem | Simulated cameras that pull the estimate back to the truth, camera cones and sightlines |
 | **Mechanisms** (shooter, feeder, intake, arm, climbers) | Mechanism subsystems | Motor physics and gauges |
-| **FUEL** | Shooter and intake | 504 balls on the field, scoring, intake pickup |
+| **FUEL scoring** | Shooter and intake | Shots into the HUB, scoring, the real intake (FUEL on the field already works) |
 
 When one of these gets added to the robot code, the matching simulator part can be
 copied back from last season's repo (`FRC-25-26-code-for-9520`, folder
@@ -479,6 +529,9 @@ With the sim running, open a second terminal in `sim-ui/` and run:
 | `node scripts/preview-test.ts` | Exact ◷ Preview from PathPlannerLib | `total time 2.53 s` for *Example Path* |
 | `node scripts/run-control-test.ts` | Play twice, a failed build, Stop, 300 teleports | `All checks passed` |
 | `node scripts/stop-test.ts` | ■ Stop during a test drive, a path, and while paused | `All checks passed` |
+| `node scripts/vision-test.ts` | The Mini PC cameras correct a kidnapped robot | `final localization error` about 1–2 cm `(corrected)`; with `0` (cameras off) it stays about 57 cm |
+| `node scripts/autonomy-test.ts` | *Collect Game Pieces (vision)* around two parked robots | `collected=6` or `7`, `collisions=0` |
+| `node scripts/autonomy-test.ts 1` | The same with the other robots patrolling | usually `collected=7`; a collision now and then (robots driving into it from where the camera can't see) |
 
 The Java unit tests run with `./gradlew test` in the project folder.
 

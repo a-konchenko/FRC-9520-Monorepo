@@ -1,6 +1,9 @@
 package frc.robot.sim;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.apriltag.AprilTagFields;
@@ -18,10 +21,12 @@ import edu.wpi.first.math.util.Units;
  *  B8 ("b8"): Team 9520's practice space, a 15 ft × 11 ft rectangle with no
  *    AprilTags or elements. The robot starts in the middle facing +X.
  *
- * This robot code has no cameras and no game pieces, so the Java side only
- * needs each field's size, tags (drawn by the UI) and start pose. Field
- * elements, sightline blocking and FUEL bouncing were removed with the
- * camera and FUEL sims (listed as unavailable in the UI).
+ * The Java side needs each field's size, tags (the coprocessor camera sims
+ * use them; the UI draws them) and start pose, plus the element boxes FUEL
+ * bounces off (HUBs, TOWERs, OUTPOSTs) and is staged in (DEPOTs), copied from
+ * sim-ui/src/field/field-2026.json. Robots have no field-element physics:
+ * they drive through HUBs and BUMPs, sightlines aren't blocked and the depth
+ * camera doesn't see the elements.
  *
  * The web UI picks the field (/Sim/Control/field → SimManager.setField).
  */
@@ -39,6 +44,10 @@ public class FieldModel {
     public final double length;
     public final double width;
     private final Pose2d defaultStart;
+    /** Bounding box {minX, minY, maxX, maxY} of each element FieldFuel uses, by id (e.g. "blue-depot"). */
+    private final Map<String, double[]> boxes = new HashMap<>();
+    /** Boxes FUEL bounces off: HUBs, TOWERs and OUTPOSTs. BUMPs and TRENCHes let it roll over / under. */
+    public final List<double[]> fuelSolids = new ArrayList<>();
 
     /** The 2026 game field. */
     public FieldModel() {
@@ -61,11 +70,32 @@ public class FieldModel {
             width  = tags.getFieldWidth();
             double[] s = SimRobotConstants.kDefaultStartPose;
             defaultStart = new Pose2d(s[0], s[1], Rotation2d.fromRadians(s[2]));
+            // AndyMark field, from sim-ui/src/field/field-2026.json (bounding boxes, m)
+            element("blue-hub",     4.0146, 3.4246, 5.2084, 4.6184, true);
+            element("red-hub",     11.3096, 3.4246, 12.5034, 4.6184, true);
+            element("blue-tower",   0.0,    3.4507, 1.1476, 4.4413, true);
+            element("red-tower",   15.3704, 3.6017, 16.518, 4.5923, true);
+            element("blue-outpost", 0.0,    0.4123, 0.15,   1.3217, true);
+            element("red-outpost", 16.368,  6.7213, 16.518, 7.6307, true);
+            element("blue-depot",   0.0,    5.4266, 0.6858, 6.4934, false);
+            element("red-depot",   15.8322, 1.5496, 16.518, 2.6164, false);
         } else {
             throw new IllegalArgumentException("Unknown field '" + id + "' (use \"" + REBUILT_2026 + "\" or \"" + B8 + "\")");
         }
     }
 
+    private void element(String id, double x0, double y0, double x1, double y1, boolean fuelSolid) {
+        double[] b = { x0, y0, x1, y1 };
+        boxes.put(id, b);
+        if (fuelSolid) fuelSolids.add(b);
+    }
+
     /** Where the robot is put when the sim starts or the field is switched. */
     public Pose2d defaultStartPose() { return defaultStart; }
+
+    /** True on the game field (FUEL is staged); false on the empty practice field. */
+    public boolean hasGamePieces() { return REBUILT_2026.equals(id); }
+
+    /** Bounding box {minX, minY, maxX, maxY} of an element (e.g. "red-depot"), or null if unknown. */
+    public double[] box(String id) { return boxes.get(id); }
 }

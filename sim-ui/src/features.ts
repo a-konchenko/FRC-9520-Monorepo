@@ -9,7 +9,7 @@ import { useNT } from './nt/store';
 
 export type FeatureKey =
   | 'drive' | 'drift' | 'clock' | 'fields' | 'handCoded'
-  | 'pathplanner' | 'cameras' | 'mechanisms' | 'fuel';
+  | 'pathplanner' | 'cameras' | 'depth' | 'fieldFuel' | 'mechanisms' | 'fuel';
 
 export interface FeatureInfo {
   label: string;
@@ -26,16 +26,20 @@ export const FEATURES: Record<FeatureKey, FeatureInfo> = {
   handCoded:   { label: 'Hand-coded autos', what: 'Play the autos written in RobotContainer', needs: 'RobotContainer.getHandCodedAutos() / setAutonomousOverride()' },
   pathplanner: { label: 'PathPlanner autos & paths', what: 'Plan tab ▶ Run this / exact ◷ Preview, Auto + Path in the Run tab, plan + setpoint layers, named commands',
                  needs: 'PathPlannerLib vendordep, AutoBuilder configured in CommandSwerveDrivetrain, deploy/pathplanner/settings.json, and the PathLogging / PlanPreview sim classes' },
-  cameras:     { label: 'Cameras (Limelight 3/4, PhotonVision)', what: 'Simulated cameras correcting the estimate, camera cones, fused-measurement dots',
-                 needs: 'A vision subsystem (Limelight NT tables, PhotonLib cameras) and the LimelightSim / PhotonSim / CameraGeometry sim classes' },
+  cameras:     { label: 'AprilTag cameras (Mini PC, Jetson)', what: 'Simulated Mini PC / Jetson tag cameras publishing the real NT topics; MiniPcVision corrects the estimate; camera cones, sightlines, reported poses',
+                 needs: 'MiniPcVision in the robot code and the CoprocessorSim sim class' },
+  depth:       { label: 'Depth camera + autonomy (game pieces, obstacles)', what: 'Game pieces and other robots on the field, the Jetson depth camera, collision risk, avoidance and the piece-collecting auto',
+                 needs: 'JetsonDepthVision + frc.robot.autonomy in the robot code and the SimWorldObjects / DepthCameraSim sim classes' },
+  fieldFuel:   { label: 'FUEL on the field (physics)', what: 'The 504 match FUEL staged (NEUTRAL ZONE, DEPOTs, OUTPOST CHUTEs), rolling and pushed by every robot; the depth camera sees it. On/off in the game-pieces panel',
+                 needs: 'The FieldFuel sim class' },
   mechanisms:  { label: 'Mechanisms (shooter, feeder, intake, arm, climbers)', what: 'Motor physics and gauges for the non-drive TalonFX motors',
                  needs: 'Mechanism subsystems with CAN IDs, and the MechanismSims sim class' },
-  fuel:        { label: 'FUEL (game pieces, scoring, intake pickup)', what: '504 FUEL on the field, shot scoring, chutes, intake on/off',
-                 needs: 'A shooter + intake in the robot code, and the FuelSim / FieldFuel sim classes' },
+  fuel:        { label: 'FUEL scoring (shooter, intake)', what: 'Shots into the HUB, scoring, the real intake on/off',
+                 needs: 'A shooter + intake in the robot code, and the FuelSim sim class' },
 };
 
 /** This project's robot code (used until the robot sim says otherwise). */
-const DEFAULT_AVAILABLE: FeatureKey[] = ['drive', 'drift', 'clock', 'fields', 'handCoded', 'pathplanner'];
+const DEFAULT_AVAILABLE: FeatureKey[] = ['drive', 'drift', 'clock', 'fields', 'handCoded', 'pathplanner', 'cameras', 'depth', 'fieldFuel'];
 
 const EMPTY: string[] = [];
 
