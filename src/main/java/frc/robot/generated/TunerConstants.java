@@ -20,8 +20,8 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 // https://v6.docs.ctr-electronics.com/en/stable/docs/tuner/tuner-swerve/index.html
 public class TunerConstants {
 
-    // ── SLOW BUS (ACTIVE): roboRIO CAN 2.0 ─────────────────────────────────────────────
-    public static final CANBus kCANBus = new CANBus("rio", "./logs/example.hoot");
+    // ── FAST BUS (ACTIVE): CANivore / SystemCore CAN FD ────────────────────────────────
+    public static final CANBus kCANBus = new CANBus("CANivore 9520", "./logs/example.hoot");
     // Steer gains tuned on the robot (2026-12-07): kP 20, kD 0, kS 0 holds the wheels still.
     // Keep kP at 20, i dont understand why but if it is changed half of the robot starts 
     // To loose its mind.
@@ -31,16 +31,16 @@ public class TunerConstants {
         .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
     // How often each CANcoder sends its angle (Hz): 250 Hz = every 4 ms instead of the
     // default 10 ms. Applied in CommandSwerveDrivetrain (speedUpSteerEncoders).
-    // 4 CANcoders at 250 Hz use roughly 10% of the roboRIO CAN bus.
+    // CAN FD has plenty of room for it.
     public static final double kSteerEncoderUpdateHz = 250.0;
 
-    // ── FAST BUS (INACTIVE): CANivore / SystemCore CAN FD ──────────────────────────────
-    // public static final CANBus kCANBus = new CANBus("CANivore 9520", "./logs/example.hoot");
+    // ── SLOW BUS (INACTIVE): roboRIO CAN 2.0 ───────────────────────────────────────────
+    // public static final CANBus kCANBus = new CANBus("rio", "./logs/example.hoot");
     // private static final Slot0Configs steerGains = new Slot0Configs()
     //     .withKP(20).withKI(0).withKD(0)
     //     .withKS(0).withKV(1.16).withKA(0)
     //     .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
-    // // Same 250 Hz; CAN FD has plenty of room for it.
+    // // 4 CANcoders at 250 Hz use roughly 10% of the roboRIO CAN bus.
     // public static final double kSteerEncoderUpdateHz = 250.0;
 
     // Both sets of gains need to be tuned to your individual robot.
