@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+config/settings.json
+config/settings.json.tmp
+dataset/
+models/*
+!models/README.md

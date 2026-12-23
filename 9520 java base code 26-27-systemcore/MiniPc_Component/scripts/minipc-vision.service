@@ -1,0 +1,16 @@
+[Unit]
+Description=MiniPC AprilTag vision (NetworkTables)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@DIR@
+ExecStart="@DIR@/.venv/bin/python" -m minipc_vision --config "@DIR@/config/settings.json"
+Restart=always
+RestartSec=1
+# Vision should win against anything else on the box.
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

@@ -185,3 +185,7 @@ compile_commands.json
 
 # Eclipse generated file for annotation processors
 .factorypath
+
+# Python vision dev environment (see README.md)
+.venv-vision/
+__pycache__/
