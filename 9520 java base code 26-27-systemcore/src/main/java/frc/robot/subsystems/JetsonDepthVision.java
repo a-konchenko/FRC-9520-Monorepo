@@ -37,6 +37,7 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.SubsystemBase;
 
+import frc.robot.PathPlannerSupport;
 import frc.robot.autonomy.CollisionPredictor;
 import frc.robot.autonomy.CollisionPredictor.Box;
 import frc.robot.autonomy.GamePieceMap;
@@ -177,7 +178,7 @@ public class JetsonDepthVision extends SubsystemBase {
 
         // PathPlanner only creates its pathfinder when a pathfinding command is built; make sure
         // it exists before obstacles are pushed to it (works without a navgrid.json too).
-        Pathfinding.ensureInitialized();
+        if (PathPlannerSupport.AVAILABLE) Pathfinding.ensureInitialized();
         drivetrain.setPathSpeedFilter(this::filterPathSpeeds);
     }
 
@@ -411,6 +412,7 @@ public class JetsonDepthVision extends SubsystemBase {
     }
 
     private void pushToPathfinder(List<Pair<Translation2d, Translation2d>> list) {
+        if (!PathPlannerSupport.AVAILABLE) return;
         try {
             Pathfinding.setDynamicObstacles(list, m_drivetrain.getState().Pose.getTranslation());
         } catch (RuntimeException e) { // never let vision take the robot code down
@@ -573,7 +575,7 @@ public class JetsonDepthVision extends SubsystemBase {
     }
 
     private Command pathfindTo(Translation2d target, PathConstraints constraints, double standoffMeters) {
-        if (!AutoBuilder.isConfigured()) return Commands.none();
+        if (!PathPlannerSupport.AVAILABLE || !AutoBuilder.isConfigured()) return Commands.none();
         Pose2d robot = m_drivetrain.getState().Pose;
         // Already on top of the target: keep the current heading.
         Rotation2d heading = target.minus(robot.getTranslation()).getAngle().orElse(robot.getRotation());

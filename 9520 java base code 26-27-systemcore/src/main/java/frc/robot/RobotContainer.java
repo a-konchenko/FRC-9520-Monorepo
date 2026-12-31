@@ -89,6 +89,7 @@ public class RobotContainer {
     // or the simulator's Plan tab). Event markers run WHILE the path drives, so
     // they must not use the drivetrain; drivetrain commands go in autos as steps.
     private void registerNamedCommands() {
+        if (!PathPlannerSupport.AVAILABLE) return;
         // Example: registerNamed("IntakeOn", Commands.runOnce(() -> intake.start(), intake));
         // Drives to the nearest game piece the Jetson sees (use as an auto step, not an event marker).
         PathConstraints pieceConstraints = new PathConstraints(2.0, 2.0, Math.toRadians(360), Math.toRadians(540));
@@ -112,7 +113,7 @@ public class RobotContainer {
             first = false;
         }
         // PathPlanner autos: every deploy/pathplanner/autos/*.auto, shown as "PP: <name>"
-        if (AutoBuilder.isConfigured()) {
+        if (PathPlannerSupport.AVAILABLE && AutoBuilder.isConfigured()) {
             for (String name : AutoBuilder.getAllAutoNames()) {
                 try {
                     autoChooser.add("PP: " + name, new PathPlannerAuto(name));

@@ -20,6 +20,7 @@ import org.wpilib.system.Timer;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.command2.Command;
 
+import frc.robot.PathPlannerSupport;
 import frc.robot.RobotContainer;
 
 /**
@@ -202,19 +203,10 @@ public class SimControl {
     private Built build(int kind, String name, boolean red) {
         lastError = "";
         try {
-            PathPlannerPath.clearCache(); // pick up edited files
             switch (kind) {
-                case 0 -> {
-                    var auto = new PathPlannerAuto(name);
-                    Pose2d start = auto.getStartingPose();
-                    if (start != null && red) start = FlippingUtil.flipFieldPose(start);
-                    return new Built(auto, start);
-                }
-                case 1 -> {
-                    var path = PathPlannerPath.fromPathFile(name);
-                    Pose2d start = path.getStartingHolonomicPose().orElse(null);
-                    if (start != null && red) start = FlippingUtil.flipFieldPose(start);
-                    return new Built(AutoBuilder.followPath(path), start);
+                case 0, 1 -> {
+                    if (!PathPlannerSupport.AVAILABLE) throw new IllegalStateException("PathPlanner is not installed");
+                    return PathPlannerRuns.build(kind, name, red);
                 }
                 case 2 -> {
                     var supplier = container.getHandCodedAutos().get(name);
@@ -227,6 +219,26 @@ public class SimControl {
             lastError = kindName(kind) + " '" + name + "': " + e.getClass().getSimpleName() + ": " + e.getMessage();
             System.out.println("[Sim] Could not build " + lastError);
             return null;
+        }
+    }
+
+    /** In its own class so that nothing from PathPlanner is loaded when it isn't installed. */
+    private static final class PathPlannerRuns {
+        static Built build(int kind, String name, boolean red) throws Exception {
+            PathPlannerPath.clearCache(); // pick up edited files
+            Command command;
+            Pose2d start;
+            if (kind == 0) {
+                var auto = new PathPlannerAuto(name);
+                command = auto;
+                start = auto.getStartingPose();
+            } else {
+                var path = PathPlannerPath.fromPathFile(name);
+                command = AutoBuilder.followPath(path);
+                start = path.getStartingHolonomicPose().orElse(null);
+            }
+            if (start != null && red) start = FlippingUtil.flipFieldPose(start);
+            return new Built(command, start);
         }
     }
 

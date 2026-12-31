@@ -2,7 +2,7 @@
 // robots), plays "Collect Game Pieces (vision)" and reports pieces collected,
 // collisions and the closest approach to another robot.
 //   node scripts/autonomy-test.ts [moving 0|1] [scenario 1] [name] [fuel physics 0|1]
-// Needs the robot sim running: ./gradlew simulateJava -Pheadless
+// Needs the robot sim running: ./gradlew run -Pheadless
 import { NT4Client } from '../src/nt/nt4.ts';
 const [moving = '0', scenario = '1', name = 'Collect Game Pieces (vision)', fuel = '1'] = process.argv.slice(2);
 const nt = new NT4Client('localhost', 'autonomy-test');

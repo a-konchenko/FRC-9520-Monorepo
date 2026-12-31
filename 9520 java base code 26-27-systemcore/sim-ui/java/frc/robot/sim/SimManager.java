@@ -21,6 +21,7 @@ import org.wpilib.command2.Commands;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
+import frc.robot.PathPlannerSupport;
 import frc.robot.RobotContainer;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
@@ -90,7 +91,8 @@ public class SimManager {
 
     /** Things that never change: features, robot size, module layout, tag layouts. */
     private void publishStatic() {
-        nt.strings("Features", FEATURES);
+        nt.strings("Features", java.util.Arrays.stream(FEATURES)
+            .filter(f -> PathPlannerSupport.AVAILABLE || !f.equals("pathplanner")).toArray(String[]::new));
         nt.array("Robot/size", new double[] {
             SimRobotConstants.kLengthWithBumpersM, SimRobotConstants.kWidthWithBumpersM,
             SimRobotConstants.kFrameLengthM, SimRobotConstants.kFrameWidthM,
@@ -114,7 +116,7 @@ public class SimManager {
     /** One of the WPILib tag layouts, by name. */
     private void publishTags(String name, Fields layout) {
         try {
-            publishLayout(name, Field.loadField(layout));
+            publishLayout(name, FieldModel.loadTags(layout));
         } catch (Exception e) {
             System.out.println("[Sim] Could not load tag layout " + name + ": " + e.getMessage());
         }
@@ -124,7 +126,7 @@ public class SimManager {
     private void publishLayout(String name, Field layout) {
         List<Double> flat = new ArrayList<>();
         for (var tag : layout.getTags()) {
-            var p = tag.getPose();
+            var p = layout.getTagPose(tag.getID()).orElseThrow(); // blue origin, see FieldModel.loadTags
             flat.add((double) tag.getID());
             flat.add(p.getX());
             flat.add(p.getY());

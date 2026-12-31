@@ -113,24 +113,14 @@ tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
 
-// ── TEMPORARY: delete this whole block once the 2027 beta vendordeps for Phoenix 6 AND PathPlanner are installed ──
-// Neither has a beta release yet, so compile against their alpha versions to keep the editor and unit
-// tests working. They do not match this WPILib at runtime, so deploying and simulating are blocked.
+// ── TEMPORARY: delete this block once PathPlanner's 2027 beta vendordep is installed ──
+// PathPlanner has no beta release yet. Its alpha is used to COMPILE only and never goes on the robot or
+// in the simulator; PathPlannerSupport.AVAILABLE turns the code that needs it off at runtime.
+// When the beta is out, check which field origin it uses: this code measures from the blue corner.
 repositories {
-    maven { url = 'https://maven.ctr-electronics.com/release/' }
     maven { url = 'https://3015rangerrobotics.github.io/pathplannerlib/repo' }
 }
 dependencies {
-    for (lib in ['com.ctre.phoenix6:wpiapi-java:26.70.0-alpha-2@jar',
-                 'com.pathplanner.lib:PathplannerLib-java:2027.0.0-alpha-4.1@jar']) {
-        compileOnly lib
-        testImplementation lib
-    }
-}
-gradle.taskGraph.whenReady { graph ->
-    if (graph.allTasks.any { it.name ==~ /(?i)(deploy|simulate|run).*/ }) {
-        throw new GradleException('Deploy/simulate blocked: Phoenix 6 and PathPlanner are compile-only alpha ' +
-            'versions. Install their 2027 beta vendordeps, then delete the TEMPORARY block in build.gradle.')
-    }
+    compileOnly 'com.pathplanner.lib:PathplannerLib-java:2027.0.0-alpha-4.1@jar'
 }
 // ── END TEMPORARY ──

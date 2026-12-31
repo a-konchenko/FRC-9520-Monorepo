@@ -21,9 +21,10 @@ public class Robot extends TimedRobot {
     /** Web simulator (sim-ui/). Created only in simulation; null on the real robot. */
     private final SimManager m_sim;
 
-    /* log and replay timestamp and joystick data */
+    /* log and replay timestamp, Driver Station and joystick data */
     private final HootAutoReplay m_timeAndJoystickReplay = new HootAutoReplay()
         .withTimestampReplay()
+        .withDriverStationReplay()
         .withJoystickReplay();
 
     public Robot() {

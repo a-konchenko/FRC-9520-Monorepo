@@ -64,7 +64,7 @@ public class FieldModel {
             defaultStart = new Pose2d(length / 2, width / 2, Rotation2d.ZERO); // the middle, facing +X
         } else if (REBUILT_2026.equals(id)) {
             name   = "2026 REBUILT (AndyMark)";
-            tags   = Field.loadField(Fields.FRC_2026_REBUILT_ANDY_MARK);
+            tags   = loadTags(Fields.FRC_2026_REBUILT_ANDY_MARK);
             length = tags.getFieldLength();
             width  = tags.getFieldWidth();
             double[] s = SimRobotConstants.kDefaultStartPose;
@@ -81,6 +81,16 @@ public class FieldModel {
         } else {
             throw new IllegalArgumentException("Unknown field '" + id + "' (use \"" + REBUILT_2026 + "\" or \"" + B8 + "\")");
         }
+    }
+
+    /**
+     * A WPILib tag layout in the blue-origin coordinates the robot code and the UI use. WPILib 2027
+     * stores tags from the field center: read them with getTagPose(id), NOT tag.getPose().
+     */
+    static Field loadTags(Fields layout) {
+        Field f = Field.loadField(layout);
+        f.setOrigin(Field.OriginPosition.BLUE_ALLIANCE_WALL_RIGHT_SIDE);
+        return f;
     }
 
     private void element(String id, double x0, double y0, double x1, double y1, boolean fuelSolid) {

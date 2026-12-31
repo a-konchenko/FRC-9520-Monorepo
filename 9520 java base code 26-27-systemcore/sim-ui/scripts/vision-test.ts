@@ -1,7 +1,7 @@
 // AprilTag camera check: kidnap the robot (move only the truth) and watch the
 // simulated Mini PC cameras pull the robot code's estimate back to the truth.
 //   node scripts/vision-test.ts [cameras on 1|0]
-// Needs the robot sim running: ./gradlew simulateJava -Pheadless
+// Needs the robot sim running: ./gradlew run -Pheadless
 import { NT4Client } from '../src/nt/nt4.ts';
 const [on = '1'] = process.argv.slice(2);
 const nt = new NT4Client('localhost', 'vision-test');

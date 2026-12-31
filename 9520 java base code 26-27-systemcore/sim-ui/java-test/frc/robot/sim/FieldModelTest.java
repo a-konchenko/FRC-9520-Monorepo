@@ -49,6 +49,21 @@ class FieldModelTest {
         assertEquals(s[1], game.defaultStartPose().getY(), 1e-9);
     }
 
+    /** The robot code, the coprocessors and the UI all measure from the blue corner. */
+    @Test
+    void tagsUseTheBlueOrigin() {
+        FieldModel game = new FieldModel();
+        var tag1 = game.tags.getTagPose(1).orElseThrow();
+        assertEquals(11.864, tag1.getX(), 0.002);
+        assertEquals(7.411, tag1.getY(), 0.002);
+        assertEquals(Math.PI, Math.abs(tag1.getRotation().getZ()), 1e-6);
+        for (var tag : game.tags.getTags()) {
+            var p = game.tags.getTagPose(tag.getID()).orElseThrow();
+            assertTrue(p.getX() >= -0.05 && p.getX() <= game.length + 0.05, "tag " + tag.getID() + " x");
+            assertTrue(p.getY() >= -0.05 && p.getY() <= game.width + 0.05, "tag " + tag.getID() + " y");
+        }
+    }
+
     @Test
     void unknownFieldIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new FieldModel("mars"));

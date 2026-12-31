@@ -141,7 +141,7 @@ public class CoprocessorSim {
             int count = 0;
             double sumDist = 0;
             for (var tag : layout.getTags()) {
-                Pose3d rel = tag.getPose().relativeTo(camPose);
+                Pose3d rel = layout.getTagPose(tag.getID()).orElseThrow().relativeTo(camPose);
                 double x = rel.getX(), y = rel.getY(), z = rel.getZ();
                 double d = Math.sqrt(x * x + y * y + z * z);
                 if (x < 0.1 || d > c.mount[7]) continue;

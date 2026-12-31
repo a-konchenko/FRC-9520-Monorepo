@@ -42,7 +42,7 @@ fi
 
 echo "Starting robot code in simulation…"
 # If the robot sim stops (build error, crash), stop everything so it's noticed.
-(cd "$ROBOT_DIR" && ./gradlew simulateJava ${GRADLE_ARGS[@]+"${GRADLE_ARGS[@]}"};
+(cd "$ROBOT_DIR" && ./gradlew run ${GRADLE_ARGS[@]+"${GRADLE_ARGS[@]}"};
  echo; echo "Robot sim exited — see the messages above. Stopping."; kill $$) &
 
 echo "Starting web UI on http://localhost:5173 …"

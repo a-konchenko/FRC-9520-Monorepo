@@ -49,6 +49,7 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.Subsystem;
 import org.wpilib.command2.sysid.SysIdRoutine;
 
+import frc.robot.PathPlannerSupport;
 import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 
@@ -72,6 +73,13 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private Notifier m_simNotifier = null;
     private double m_lastSimTime;
 
+    /*
+     * All poses in this code use a BLUE origin: (0, 0) is the blue right-hand corner and +X points at
+     * the red wall, like the Mini PC, the Jetson and the simulator. Phoenix 6 2027 documents the
+     * opposite (+X toward blue), but only its setOperatorForwardDirection(Alliance) depends on that, so
+     * we use setOperatorForwardDirectionCustom with the angles below. For the same reason Phoenix's
+     * "RedAlliance" perspective simply means +X of our poses.
+     */
     /* Blue alliance sees forward as 0 degrees (toward red alliance wall) */
     private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.ZERO;
     /* Red alliance sees forward as 180 degrees (toward blue alliance wall) */
@@ -104,7 +112,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             state -> SignalLogger.writeString("SysIdTranslation_State", state.toString())
         ),
         new SysIdRoutine.Mechanism(
-            output -> setControl(m_translationCharacterization.withVolts(output)),
+            output -> setControl(m_translationCharacterization.withVoltage(output)),
             null,
             this
         )
@@ -120,7 +128,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             state -> SignalLogger.writeString("SysIdSteer_State", state.toString())
         ),
         new SysIdRoutine.Mechanism(
-            volts -> setControl(m_steerCharacterization.withVolts(volts)),
+            volts -> setControl(m_steerCharacterization.withVoltage(volts)),
             null,
             this
         )
@@ -167,7 +175,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * @param modules               Constants for each specific module
      */
     public CommandSwerveDrivetrain(
-        SwerveDrivetrainConstants drivetrainConstants,
+        SwerveDrivetrainConstants<?> drivetrainConstants,
         SwerveModuleConstants<?, ?, ?>... modules
     ) {
         super(drivetrainConstants, modules);
@@ -192,7 +200,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * @param modules                 Constants for each specific module
      */
     public CommandSwerveDrivetrain(
-        SwerveDrivetrainConstants drivetrainConstants,
+        SwerveDrivetrainConstants<?> drivetrainConstants,
         double odometryUpdateFrequency,
         SwerveModuleConstants<?, ?, ?>... modules
     ) {
@@ -224,7 +232,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * @param modules                   Constants for each specific module
      */
     public CommandSwerveDrivetrain(
-        SwerveDrivetrainConstants drivetrainConstants,
+        SwerveDrivetrainConstants<?> drivetrainConstants,
         double odometryUpdateFrequency,
         Matrix<N3, N1> odometryStandardDeviation,
         Matrix<N3, N1> visionStandardDeviation,
@@ -257,48 +265,59 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * simulator's Plan tab → Robot settings).
      */
     private void configureAutoBuilder() {
-        try {
-            // 2026 REBUILT is rotationally symmetric. Mirror red paths about the
-            // center of the AndyMark field layout.
-            var layout = Field.loadField(Fields.FRC_2026_REBUILT_ANDY_MARK);
-            FlippingUtil.symmetryType = FlippingUtil.FieldSymmetry.kRotational;
-            FlippingUtil.fieldSizeX = layout.getFieldLength();
-            FlippingUtil.fieldSizeY = layout.getFieldWidth();
+        if (PathPlannerSupport.AVAILABLE) {
+            PathPlannerSetup.configure(this);
+        } else {
+            DriverStationErrors.reportWarning("PathPlanner is not installed: its paths and autos are off", false);
+        }
+    }
 
-            var config = RobotConfig.fromGUISettings();
-            AutoBuilder.configure(
-                () -> getState().Pose,   // Supplier of current robot pose
-                this::resetPose,         // Consumer for seeding pose against auto
-                () -> getState().Velocity, // Supplier of current robot speeds
-                // Consumer of ChassisVelocities and feedforwards to drive the robot
-                (speeds, feedforwards) -> {
-                    ChassisVelocities filtered = m_pathSpeedFilter.apply(speeds);
-                    // Feedforwards are only valid along the planned direction: keep the share the
-                    // filtered velocity still has along it (1 = unchanged, 0 = stopped / turned away).
-                    double planned2 = speeds.vx * speeds.vx
-                        + speeds.vy * speeds.vy;
-                    double k = filtered == speeds || planned2 < 1e-6 ? 1.0
-                        : Math.max(0.0, Math.min(1.0, (filtered.vx * speeds.vx
-                            + filtered.vy * speeds.vy) / planned2));
-                    setControl(
-                        m_pathApplyRobotVelocity.withVelocity(filtered.discretize(0.020))
-                            .withWheelForceFeedforwardsX(scale(feedforwards.robotRelativeForcesXNewtons(), k))
-                            .withWheelForceFeedforwardsY(scale(feedforwards.robotRelativeForcesYNewtons(), k))
-                    );
-                },
-                new PPHolonomicDriveController(
-                    // PID constants for translation
-                    new PIDConstants(10, 0, 0),
-                    // PID constants for rotation
-                    new PIDConstants(7, 0, 0)
-                ),
-                config,
-                // Assume the path needs to be flipped for Red vs Blue, this is normally the case
-                () -> MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED,
-                this // Subsystem for requirements
-            );
-        } catch (Exception ex) {
-            DriverStationErrors.reportError("Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
+    /** In its own class so that nothing from PathPlanner is loaded when it isn't installed. */
+    private static final class PathPlannerSetup {
+        static void configure(CommandSwerveDrivetrain drive) {
+            try {
+                // 2026 REBUILT is rotationally symmetric. Mirror red paths about the
+                // center of the AndyMark field layout.
+                var layout = Field.loadField(Fields.FRC_2026_REBUILT_ANDY_MARK);
+                FlippingUtil.symmetryType = FlippingUtil.FieldSymmetry.kRotational;
+                FlippingUtil.fieldSizeX = layout.getFieldLength();
+                FlippingUtil.fieldSizeY = layout.getFieldWidth();
+
+                var config = RobotConfig.fromGUISettings();
+                AutoBuilder.configure(
+                    () -> drive.getState().Pose,   // Supplier of current robot pose
+                    drive::resetPose,        // Consumer for seeding pose against auto
+                    () -> drive.getState().Velocity, // Supplier of current robot speeds
+                    // Consumer of ChassisVelocities and feedforwards to drive the robot
+                    (speeds, feedforwards) -> {
+                        ChassisVelocities filtered = drive.m_pathSpeedFilter.apply(speeds);
+                        // Feedforwards are only valid along the planned direction: keep the share the
+                        // filtered velocity still has along it (1 = unchanged, 0 = stopped / turned away).
+                        double planned2 = speeds.vx * speeds.vx
+                            + speeds.vy * speeds.vy;
+                        double k = filtered == speeds || planned2 < 1e-6 ? 1.0
+                            : Math.max(0.0, Math.min(1.0, (filtered.vx * speeds.vx
+                                + filtered.vy * speeds.vy) / planned2));
+                        drive.setControl(
+                            drive.m_pathApplyRobotVelocity.withVelocity(filtered.discretize(0.020))
+                                .withWheelForceFeedforwardsX(scale(feedforwards.robotRelativeForcesXNewtons(), k))
+                                .withWheelForceFeedforwardsY(scale(feedforwards.robotRelativeForcesYNewtons(), k))
+                        );
+                    },
+                    new PPHolonomicDriveController(
+                        // PID constants for translation
+                        new PIDConstants(10, 0, 0),
+                        // PID constants for rotation
+                        new PIDConstants(7, 0, 0)
+                    ),
+                    config,
+                    // Assume the path needs to be flipped for Red vs Blue, this is normally the case
+                    () -> MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED,
+                    drive // Subsystem for requirements
+                );
+            } catch (Exception ex) {
+                DriverStationErrors.reportError("Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
+            }
         }
     }
 
@@ -361,7 +380,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
          */
         if (!m_hasAppliedOperatorPerspective || RobotState.isDisabled()) {
             MatchState.getAlliance().ifPresent(allianceColor -> {
-                setOperatorForwardDirection(
+                setOperatorForwardDirectionCustom(
                     allianceColor == Alliance.RED
                         ? kRedAlliancePerspectiveRotation
                         : kBlueAlliancePerspectiveRotation

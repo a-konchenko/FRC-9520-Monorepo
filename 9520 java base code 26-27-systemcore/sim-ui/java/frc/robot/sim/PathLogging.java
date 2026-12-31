@@ -8,6 +8,8 @@ import com.pathplanner.lib.util.PathPlannerLogging;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.system.Timer;
 
+import frc.robot.PathPlannerSupport;
+
 /**
  * ★ NEW (sim only) — publishes what PathPlannerLib is doing while it follows
  * a path, so the UI can draw "plan vs fact":
@@ -24,8 +26,10 @@ public class PathLogging {
 
     public PathLogging(SimNT nt) {
         this.nt = nt;
-        PathPlannerLogging.setLogActivePathCallback(this::onActivePath);
-        PathPlannerLogging.setLogTargetPoseCallback(this::onTarget);
+        if (PathPlannerSupport.AVAILABLE) {
+            PathPlannerLogging.setLogActivePathCallback(this::onActivePath);
+            PathPlannerLogging.setLogTargetPoseCallback(this::onTarget);
+        }
         nt.array("ActivePath", new double[0]);
         nt.string("ActivePathName", "");
     }

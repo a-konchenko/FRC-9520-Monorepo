@@ -125,7 +125,7 @@ Git Bash, start the two halves in two terminals:
 
 ```bash
 # Terminal 1, in the project folder
-gradlew.bat simulateJava
+gradlew.bat run
 
 # Terminal 2, in the sim-ui folder
 npm run dev

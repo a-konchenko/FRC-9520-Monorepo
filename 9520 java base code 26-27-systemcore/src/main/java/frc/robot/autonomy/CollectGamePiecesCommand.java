@@ -7,7 +7,6 @@ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.ForwardPerspectiveValue;
 import com.ctre.phoenix6.swerve.SwerveRequest.TargetDirectionPerspectiveValue;
-import com.pathplanner.lib.util.FlippingUtil;
 
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -88,14 +87,15 @@ public class CollectGamePiecesCommand extends Command {
     private final Config m_cfg;
     private final int m_maxPieces;
 
+    // Phoenix's "RedAlliance" perspective = +X of our (blue-origin) poses, see CommandSwerveDrivetrain.
     private final SwerveRequest.FieldCentricFacingAngle m_facing = new SwerveRequest.FieldCentricFacingAngle()
-        .withForwardPerspective(ForwardPerspectiveValue.BlueAlliance)
-        .withTargetDirectionPerspective(TargetDirectionPerspectiveValue.BlueAlliance)
+        .withForwardPerspective(ForwardPerspectiveValue.RedAlliance)
+        .withTargetDirectionPerspective(TargetDirectionPerspectiveValue.RedAlliance)
         .withDriveRequestType(DriveRequestType.Velocity);
     private final GridPlanner m_planner;
     private List<Translation2d> m_route = List.of();
     private final SwerveRequest.FieldCentric m_spin = new SwerveRequest.FieldCentric()
-        .withForwardPerspective(ForwardPerspectiveValue.BlueAlliance)
+        .withForwardPerspective(ForwardPerspectiveValue.RedAlliance)
         .withDriveRequestType(DriveRequestType.Velocity);
 
     private State m_state;
@@ -257,9 +257,10 @@ public class CollectGamePiecesCommand extends Command {
         m_drive.setControl(m_spin.withVelocityX(0).withVelocityY(0).withRotationalRate(0));
     }
 
-    private static Translation2d allianceFlip(Translation2d blue) {
+    private Translation2d allianceFlip(Translation2d blue) {
         if (MatchState.getAlliance().orElse(Alliance.BLUE) != Alliance.RED) return blue;
-        return FlippingUtil.flipFieldPosition(blue); // same symmetry PathPlanner uses
+        // The 2026 field is rotationally symmetric (same flip as the PathPlanner setup).
+        return new Translation2d(m_vision.fieldLength() - blue.getX(), m_vision.fieldWidth() - blue.getY());
     }
 
     @Override

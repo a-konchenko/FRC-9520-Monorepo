@@ -14,6 +14,8 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.StringSubscriber;
 
+import frc.robot.PathPlannerSupport;
+
 /**
  * ★ NEW (sim only) — "exact preview" for the Plan tab.
  *
@@ -36,6 +38,7 @@ public class PlanPreview {
 
     public PlanPreview(SimNT nt) {
         this.nt = nt;
+        if (!PathPlannerSupport.AVAILABLE) return;
         try {
             fromJson = PathPlannerPath.class.getDeclaredMethod("fromJson", JSONObject.class);
             fromJson.setAccessible(true);
@@ -54,7 +57,7 @@ public class PlanPreview {
             JSONObject msg = (JSONObject) new JSONParser().parse(req);
             id = ((Number) msg.get("id")).doubleValue();
             JSONObject pathJson = (JSONObject) msg.get("path");
-            if (fromJson == null) throw new IllegalStateException("PathPlanner JSON loader not found");
+            if (fromJson == null) throw new IllegalStateException("PathPlanner is not installed");
 
             PathPlannerPath path = (PathPlannerPath) fromJson.invoke(null, pathJson);
             RobotConfig config = RobotConfig.fromGUISettings(); // re-read: Robot settings may have changed

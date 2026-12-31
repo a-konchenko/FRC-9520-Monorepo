@@ -24,7 +24,7 @@ sim-ui/sim.sh --headless   # same, no WPILib GUI window
 Open **http://localhost:5173**. `Ctrl+C` stops both. To view a sim running on another
 laptop: `http://localhost:5173/?robot=<ip>`.
 
-The two halves separately: `./gradlew simulateJava` in the project root, and
+The two halves separately: `./gradlew run` in the project root, and
 `npm install && npm run dev` in `sim-ui/`.
 
 ## What works / what is unavailable
