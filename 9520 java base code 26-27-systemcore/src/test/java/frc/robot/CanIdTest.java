@@ -18,8 +18,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import frc.robot.generated.TunerConstants;
 
 /**
- * Team rules: every device is on the roboRIO's built-in CAN bus ("rio") or our
- * CANivore ("CANivore 9520"), and
+ * Team rules: the swerve is on one of the Systemcore's built-in CAN ports
+ * ("can_s0" to "can_s4") or our CANivore ("CANivore 9520"), and
  * every CAN ID on this robot is between 0 and 13. Fails the build if
  * TunerConstants or the Tuner X project (tuner-project.json) uses anything else,
  * or if two devices of the same type share an ID (TalonFX, CANcoder and Pigeon
@@ -66,12 +66,12 @@ class CanIdTest {
         }
     }
 
-    /** Team rule: the roboRIO's built-in CAN port, or our CANivore once we switch (see TunerConstants). */
+    /** Team rule: a built-in Systemcore CAN port, or our CANivore (see TunerConstants). */
     @Test
     void devicesAreOnAKnownCanBus() {
         String bus = TunerConstants.kCANBus.getName();
-        assertTrue(bus.equals("rio") || bus.equals("CANivore 9520"),
-            "TunerConstants.kCANBus is \"" + bus + "\": use \"rio\" (roboRIO CAN port) or \"CANivore 9520\".");
+        assertTrue(bus.matches("can_s[0-4]") || bus.equals("CANivore 9520"),
+            "TunerConstants.kCANBus is \"" + bus + "\": use CanPorts.S0 to S4 or \"CANivore 9520\".");
     }
 
     @Test
