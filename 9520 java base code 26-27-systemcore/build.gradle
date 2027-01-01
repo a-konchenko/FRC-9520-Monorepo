@@ -113,14 +113,26 @@ tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
 
-// ── TEMPORARY: delete this block once PathPlanner's 2027 beta vendordep is installed ──
-// PathPlanner has no beta release yet. Its alpha is used to COMPILE only and never goes on the robot or
-// in the simulator; PathPlannerSupport.AVAILABLE turns the code that needs it off at runtime.
+// ── TEMPORARY: delete this block and sim-ui/java-pathplanner-shim/ once PathPlanner's 2027 beta vendordep is installed ──
+// PathPlanner has no beta release yet, so its alpha is used in two places only:
+//   - to COMPILE the code that uses it
+//   - in the SIMULATOR (./gradlew run, sim-ui/sim.sh), with a stand-in for the one WPILib class it misses
+// It never goes on the robot: there PathPlannerSupport.AVAILABLE turns the code that needs it off.
 // When the beta is out, check which field origin it uses: this code measures from the blue corner.
 repositories {
     maven { url = 'https://3015rangerrobotics.github.io/pathplannerlib/repo' }
 }
+sourceSets {
+    pathplannerShim { java { srcDirs = ['sim-ui/java-pathplanner-shim'] } }
+}
+configurations {
+    simPathplanner
+}
 dependencies {
     compileOnly 'com.pathplanner.lib:PathplannerLib-java:2027.0.0-alpha-4.1@jar'
+    simPathplanner 'com.pathplanner.lib:PathplannerLib-java:2027.0.0-alpha-4.1@jar'
+}
+tasks.named('run') {
+    classpath += configurations.simPathplanner + sourceSets.pathplannerShim.output
 }
 // ── END TEMPORARY ──
