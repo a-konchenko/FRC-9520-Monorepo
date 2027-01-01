@@ -75,7 +75,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     /*
      * All poses in this code use a BLUE origin: (0, 0) is the blue right-hand corner and +X points at
-     * the red wall, like the Mini PC, the Jetson and the simulator. Phoenix 6 2027 documents the
+     * the red wall, like SystemcoreVision, the Jetson and the simulator. Phoenix 6 2027 documents the
      * opposite (+X toward blue), but only its setOperatorForwardDirection(Alliance) depends on that, so
      * we use setOperatorForwardDirectionCustom with the angles below. For the same reason Phoenix's
      * "RedAlliance" perspective simply means +X of our poses.

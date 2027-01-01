@@ -40,7 +40,7 @@ def make_handler(service: VisionService):
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
-        server_version = f"MiniPCVision/{__version__}"
+        server_version = f"JetsonVision/{__version__}"
 
         def log_message(self, fmt, *args):  # quiet; errors still go through logging
             log.debug("%s - %s", self.address_string(), fmt % args)

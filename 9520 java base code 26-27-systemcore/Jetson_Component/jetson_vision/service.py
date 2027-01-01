@@ -1,10 +1,10 @@
-"""Jetson service = the Mini PC AprilTag service + the depth camera worker."""
+"""Jetson service = the vision_common AprilTag service + the depth camera worker."""
 
 from __future__ import annotations
 
 import os
 
-from minipc_vision.service import VisionService
+from vision_common.service import VisionService
 
 from .depth_worker import DepthWorker
 from .nt_depth import DepthTopics

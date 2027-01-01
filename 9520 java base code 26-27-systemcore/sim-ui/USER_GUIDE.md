@@ -5,7 +5,7 @@ robot code (the 2026-27 swerve base). You don't need to know the robot code to
 follow it.
 
 > The simulator was built for last season's robot and then cut down to fit this
-> code: a swerve drivetrain, the Mini PC / Jetson vision and the depth-camera
+> code: a swerve drivetrain, the Systemcore AprilTag cameras, the Jetson vision and the depth-camera
 > autonomy. Some parts of the screen are greyed out and marked **Unavailable**. Those parts wait until the robot gets
 > the code they need. See [What is unavailable and why](#9-what-is-unavailable-and-why).
 
@@ -197,7 +197,7 @@ If the sim runs on a teammate's laptop on the same network, open
 | **Orange outline** | **Setpoint**: where the path follower wants the robot *right now* |
 | Small orange arrows on the wheels | Each swerve module's direction and speed |
 | Black bars with numbers | AprilTags (2026 field only) |
-| Green / blue / purple wedges | What each camera sees: Mini PC tag cameras (green), Jetson tag camera (blue), depth camera (purple). Dashed lines go to the tags a camera sees |
+| Green / purple wedges | What each camera sees: Systemcore tag cameras (green), depth camera (purple). Dashed lines go to the tags a camera sees |
 | Small green circle with a tick | The robot pose a tag camera just reported (the robot code blends it into the estimate) |
 | Yellow dots | Game pieces (the truth; the robot only knows about the ones its depth camera has seen) |
 | Grey squares | Other robots. Only the depth camera can see them |
@@ -224,8 +224,8 @@ Click or drag on the chart to **scrub** back through it (it says REPLAY).
 - **Layers**: turn things on the field on and off.
 - **Run / Last run**: results of the last Play.
 - **Simulator features**: what works with this code (✓) and what is unavailable (✕), with what each one needs.
-- **Cameras**: the Mini PC tag cameras, the Jetson tag camera (off by default) and the
-  Jetson depth camera. Each can be turned off, made noisier or slower, lose frames,
+- **Cameras**: the AprilTag cameras in the Systemcore's USB ports and the Jetson's
+  depth camera. Each can be turned off, made noisier or slower, lose frames,
   or be mounted slightly wrong (mount error) to see what that does to the robot.
 - **Game pieces & other robots**: set up the field for the depth-camera autonomy, plus
   the counters (collected, collisions, closest approach) and what the autonomy is doing.
@@ -269,9 +269,9 @@ A PathPlanner-style editor for drawing paths and building autos. See
 
 1. Press **Kidnap** and click somewhere near the robot.
 2. Only the solid robot moves. The robot program still believes the old spot.
-3. Within a second the Mini PC cameras see AprilTags from the new spot and the
+3. Within a second the Systemcore cameras see AprilTags from the new spot and the
    dashed estimate jumps back onto the truth (green circles = the poses they report).
-4. Turn the **Mini PC** camera off and kidnap again: now nothing corrects it. Press
+4. Turn the **Systemcore** cameras off and kidnap again: now nothing corrects it. Press
    **Sync truth** to fix it. Facing away from all tags has the same effect.
 
 ### Spinning and the gyro
@@ -296,7 +296,7 @@ The hand-coded **Drive Forward (5 s)** auto (under **Hand-coded**) runs the same
 2. **▶ Play** *Example Auto*. The robot program thinks it starts exactly on the
    path, but the truth starts a few centimeters off. With the cameras off, the error
    stays for the whole auto: the path is driven perfectly, in the wrong place. With
-   the Mini PC on, the error shrinks as soon as the cameras see tags.
+   the Systemcore cameras on, the error shrinks as soon as the cameras see tags.
 
 ### FUEL on the field
 
@@ -524,7 +524,7 @@ With the sim running, open a second terminal in `sim-ui/` and run:
 | `node scripts/preview-test.ts` | Exact ◷ Preview from PathPlannerLib | `total time 2.53 s` for *Example Path* |
 | `node scripts/run-control-test.ts` | Play twice, a failed build, Stop, 300 teleports | `All checks passed` |
 | `node scripts/stop-test.ts` | ■ Stop during a test drive, a path, and while paused | `All checks passed` |
-| `node scripts/vision-test.ts` | The Mini PC cameras correct a kidnapped robot | `final localization error` about 1–2 cm `(corrected)`; with `0` (cameras off) it stays about 57 cm |
+| `node scripts/vision-test.ts` | The Systemcore cameras correct a kidnapped robot | `final localization error` about 1–2 cm `(corrected)`; with `0` (cameras off) it stays about 57 cm |
 | `node scripts/autonomy-test.ts` | *Collect Game Pieces (vision)* around two parked robots | `collected=6` or `7`, `collisions=0` |
 | `node scripts/autonomy-test.ts 1` | The same with the other robots patrolling | usually `collected=7`; a collision now and then (robots driving into it from where the camera can't see) |
 

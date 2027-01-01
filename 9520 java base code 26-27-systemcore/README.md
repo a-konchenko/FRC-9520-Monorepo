@@ -1,8 +1,8 @@
 # FRC 9520 — 2026-2027 Season Code (Systemcore)
 
 Swerve robot code (Java, WPILib 2027, CTRE Phoenix 6, PathPlanner) plus our
-vision system: two coprocessors that find AprilTags, game pieces and obstacles
-and send the results to the robot over NetworkTables.
+vision system: AprilTag cameras in the Systemcore's USB ports, and an optional Jetson
+that finds game pieces and obstacles and sends them to the robot over NetworkTables.
 
 This page walks you through setting up everything from scratch. Each part has
 its own README with more detail.
@@ -10,9 +10,8 @@ its own README with more detail.
 | Folder | What it is | Runs on |
 |---|---|---|
 | `src/` | Robot code | Robot controller (Systemcore) |
-| [`MiniPc_Component/`](MiniPc_Component/README.md) | AprilTag vision service (headless) | Mini PC (Ubuntu) |
-| [`Jetson_Component/`](Jetson_Component/README.md) | Depth camera: game pieces (YOLO) + obstacle avoidance, plus AprilTags | Jetson Orin Nano |
-| [`Vision-ui/`](Vision-ui/README.md) | Web app to set up, tune and calibrate both coprocessors | Your laptop |
+| [`Jetson_Component/`](Jetson_Component/README.md) | Depth camera: game pieces (YOLO) + obstacle avoidance | Jetson Orin Nano |
+| [`Vision-ui/`](Vision-ui/README.md) | Web app to set up, tune and calibrate the Jetson | Your laptop |
 | `sim-ui/` | Browser simulator for the robot code | Your laptop |
 
 ---
@@ -26,12 +25,11 @@ Every device on the robot uses a fixed address on the radio's network
 |---|---|---|
 | Radio | `10.95.20.1` | |
 | Robot controller | `10.95.20.2` | NetworkTables `5810` |
-| Mini PC | `10.95.20.11` (static) | vision API `5800` |
 | Jetson | `10.95.20.12` (static) | vision API `5800` |
 | Driver laptop | DHCP from the radio | Vision-ui `5801` (local) |
 
-The coprocessors find the robot by team number, so they connect as soon as the
-robot is on. Nothing in the robot code needs their IPs.
+The Jetson finds the robot by team number, so it connects as soon as the
+robot is on. Nothing in the robot code needs its IP.
 
 ---
 
@@ -52,7 +50,7 @@ robot is on. Nothing in the robot code needs their IPs.
    environment so VS Code can check imports:
    ```bash
    python3 -m venv .venv-vision
-   .venv-vision/bin/pip install -r MiniPc_Component/requirements.txt
+   .venv-vision/bin/pip install -r Jetson_Component/requirements.txt opencv-python-headless
    ```
    Then in VS Code: `Cmd/Ctrl+Shift+P` → *Python: Select Interpreter* → `.venv-vision`.
    On a laptop, VS Code will still say `pyzed`, `pyorbbecsdk` and `pyrealsense2`
@@ -69,36 +67,31 @@ Connect to the robot (USB, Ethernet or the robot's Wi-Fi), then run
 
 ---
 
-## 3. Mini PC setup (AprilTag cameras)
+## 3. AprilTag cameras (Systemcore USB ports)
 
-Do this once per mini PC. Details: [MiniPc_Component/README.md](MiniPc_Component/README.md).
+The cameras plug straight into the Systemcore, which runs Limelight's vision software itself.
+They correct the robot's estimated position, which PathPlanner drives by. The **USB port**
+decides the camera's name, so cameras of the same model can't be mixed up, as long as each one
+stays in its port. More on the software:
+[LimelightVision.md](https://github.com/REVrobotics/SystemCoreTesting/blob/main/LimelightVision.md).
 
-1. **Install Ubuntu** 22.04 or 24.04 (Desktop or Server) and create a user.
-2. **Set a static IP** on the robot-facing Ethernet port.
-   - Ubuntu Desktop: find the connection name with `nmcli con show`, then:
-     ```bash
-     sudo nmcli con mod "Wired connection 1" ipv4.method manual \
-          ipv4.addresses 10.95.20.11/24 ipv4.gateway 10.95.20.1
-     sudo nmcli con up "Wired connection 1"
-     ```
-   - Ubuntu Server: put the same address in `/etc/netplan/`.
-3. **Get the code.** Clone the repo, or copy `MiniPc_Component/` onto the mini PC:
-   ```bash
-   git clone -b 9520-systemcore-java https://github.com/a-konchenko/FRC-9520-Monorepo
-   cd "FRC-9520-Monorepo/9520 java base code 26-27-systemcore/MiniPc_Component"
-   ```
-4. **Install the service** (it starts at boot from now on):
-   ```bash
-   sudo ./scripts/install.sh
-   ```
-5. **Plug in the USB cameras.** The robot has four 100° cameras, one on each
-   corner facing out. A new install already lists them as `front-left`,
-   `front-right`, `back-left` and `back-right` (devices 0–3, placeholder mounts).
-   Set the real device paths and mounts in Vision-ui. Reboot once so the `video`
-   group change applies.
-6. **Check it:** `journalctl -u minipc-vision -f` should show `opened /dev/...`
-   for each camera. From a laptop on the robot network, open
-   <http://10.95.20.11:5800/api/status>.
+1. **Update the Systemcore's OS** to Beta 14 or newer. On its web page → **Cameras**, every
+   plugged-in camera should show a live picture.
+2. **Find out which port is which:** cover one camera at a time. Label the ports and cables.
+3. On the web page, set each camera's pipeline to **AprilTags**. Calibrate any camera that shows
+   a red banner.
+4. **Measure each camera** from the robot's center on the floor to the lens: forward, left and up
+   in meters, and its angles. Enter them in the `CAMERAS` table in
+   [`SystemcoreVision`](src/main/java/frc/robot/subsystems/SystemcoreVision.java) (pitch is
+   **positive when tilted up** there). Delete the lines of cameras you don't have.
+5. Set **`kMountsMeasured = true`** in the same file and deploy. Until then the robot only
+   displays the camera poses and doesn't use them.
+6. **Check it with the robot disabled**, at a measured spot facing tags: in AdvantageScope, the
+   poses in `/Telemetry/SystemcoreVision/<camera>/Field` should agree within about 10 cm. Also watch the
+   Systemcore's CPU load and the Driver Station for loop overruns, since vision shares the processor.
+
+The robot code sends its own field map to the cameras (2026 AndyMark field). If your field is the
+Welded one, change it in `SystemcoreVision`, `CommandSwerveDrivetrain` and `JetsonDepthVision`.
 
 ---
 
@@ -108,9 +101,9 @@ Do this once per Jetson. Full steps, camera drivers and the YOLO model guide:
 [Jetson_Component/README.md](Jetson_Component/README.md). In short:
 
 1. Flash **JetPack 6.x** onto the Orin Nano and finish first boot.
-2. Set the static IP `10.95.20.12` (same `nmcli` commands as above).
+2. Set the static IP `10.95.20.12` (commands in the Jetson README).
 3. Install your depth camera's driver/SDK (ZED X Mini or Studica, see the Jetson README).
-4. Clone the **whole repo**, because the Jetson reuses `MiniPc_Component/`:
+4. Clone the repo and install the service:
    ```bash
    git clone -b 9520-systemcore-java https://github.com/a-konchenko/FRC-9520-Monorepo
    cd "FRC-9520-Monorepo/9520 java base code 26-27-systemcore/Jetson_Component"
@@ -123,7 +116,7 @@ Do this once per Jetson. Full steps, camera drivers and the YOLO model guide:
 
 ---
 
-## 5. Setting up vision with Vision-ui
+## 5. Setting up the Jetson with Vision-ui
 
 Run this on your laptop while it's on the robot network:
 
@@ -132,23 +125,10 @@ cd Vision-ui
 python3 serve.py          # opens http://localhost:5801
 ```
 
-Use the **devices…** list next to *Connect* to switch between the Mini PC and
-the Jetson. A coprocessor keeps its settings after you close the page.
+Pick the Jetson in the **devices…** list next to *Connect*. It keeps its settings
+after you close the page.
 
-### First-time checklist: Mini PC (each AprilTag camera)
-
-1. **Cameras:** pick the device (prefer `/dev/v4l/by-id/...`), resolution and FPS.
-   Turn **auto exposure off** and lower exposure until tags stay sharp while the robot moves.
-2. **Calibration:** print a chessboard and tape it flat. Enter its inner-corner
-   count and square size. Take 15–30 snapshots from many angles, then Compute
-   and Save. Aim for RMS under 0.5 px. Calibrate at the resolution you will run.
-3. **Cameras → Mounting:** measure from the robot's center (on the floor) to
-   the lens. X is forward, Y is left, Z is up, in meters. Pitch is **positive
-   when tilted down**.
-4. **Pose & Field:** check the field layout (`k2026RebuiltWelded` by default).
-5. **Dashboard:** the robot's pose on the field map should match where the robot really is.
-
-### First-time checklist: Jetson
+### First-time checklist
 
 1. **Depth camera:** set the camera type (`zed` for the ZED X Mini; Studica:
    see the Jetson README) and measure the mount's X, Y and yaw.
@@ -161,9 +141,9 @@ the Jetson. A coprocessor keeps its settings after you close the page.
 
 ### Always: back up settings
 
-**Backup & System → Download settings.json** for each coprocessor, and commit
-the files (e.g. as `MiniPc_Component/config/settings.backup.json`). They hold
-the calibrations, and are lost if a coprocessor is reinstalled.
+**Backup & System → Download settings.json**, and commit
+the file (e.g. as `Jetson_Component/config/settings.backup.json`). It holds
+the calibrations, and is lost if the Jetson is reinstalled.
 
 ---
 
@@ -173,7 +153,7 @@ All of this is already wired in `RobotContainer`:
 
 | Class | Does |
 |---|---|
-| [`MiniPcVision`](src/main/java/frc/robot/subsystems/MiniPcVision.java) | Fuses AprilTag poses from the Mini PC (`/MiniPCVision`), and a second instance from the Jetson (`/JetsonVision`), into the swerve pose estimator |
+| [`SystemcoreVision`](src/main/java/frc/robot/subsystems/SystemcoreVision.java) | Corrects the swerve pose estimate with the AprilTag cameras in the Systemcore's USB ports. Holds the table of ports and camera positions. The simulator runs the same class |
 | [`JetsonDepthVision`](src/main/java/frc/robot/subsystems/JetsonDepthVision.java) | Puts the depth camera's game pieces and obstacles on the field using the robot's pose at capture time. Remembers obstacles for 1 s (ignoring the field walls) and tracks how fast they move. Estimates each one's **collision probability**. In **autonomous** it steers PathPlanner path following around obstacles (slows or stops when there is no way around) and gives them to PathPlanner's pathfinder |
 | [`autonomy/CollisionPredictor`](src/main/java/frc/robot/autonomy/CollisionPredictor.java) | Time to collision and collision probability per obstacle. Picks the safest velocity close to the one asked for: turns up to 90° to either side, slows, backs off, or dodges something driving at a stopped robot |
 | [`autonomy/GamePieceMap`](src/main/java/frc/robot/autonomy/GamePieceMap.java) | Remembers pieces the camera has seen (8 s), drops ones that are gone, and scores each by how many pieces are around it. The target is the most crowded area that isn't too far away |
@@ -202,7 +182,13 @@ Things to know before trusting it on the field:
 
 Tuning constants (vision trust, obstacle memory and tracking) are at the top of
 each class. To check the data live, open **AdvantageScope** or **OutlineViewer**
-and look at `/MiniPCVision` and `/JetsonVision` (`robotPose` shows as a 3D pose).
+and look at `/Telemetry/SystemcoreVision` and `/JetsonVision`.
+
+### Temporary: Limelight library
+
+Limelight's vendordep file can't be installed on WPILib 2027 beta yet, so `build.gradle` lists the
+library directly. Once a beta vendordep is out, follow the removal steps there under
+**TEMPORARY: LIMELIGHT LIBRARY**. The build reminds you if you forget.
 
 ### Temporary: PathPlanner workaround
 
@@ -217,10 +203,11 @@ the vendordep while the workaround is still there.
 
 | Problem | Check |
 |---|---|
-| Vision-ui says *API: offline* | Laptop on the robot network? Ping `10.95.20.11` / `.12`. Service running? `systemctl status minipc-vision` (or `jetson-vision`) |
+| Vision-ui says *API: offline* | Laptop on the robot network? Ping `10.95.20.12`. Service running? `systemctl status jetson-vision` |
 | *Robot NT: not connected* | Robot on? Team number on the NetworkTables tab = 9520? |
-| Camera shows *no camera* | `ls /dev/v4l/by-id/`; replug; user in `video` group (reboot after install) |
-| Robot pose jumps or is wrong | Calibrate the camera; recheck the mount (pitch sign!); field layout; raise *Min decision margin* |
+| Warning *camera ... is not sending pictures* | Is it in the port that the `CAMERAS` table says? Live picture on the Systemcore's **Cameras** page? |
+| Cameras see tags but the pose is not corrected | `kMountsMeasured` still false? |
+| Robot pose jumps or is wrong | Calibrate the camera; recheck its port and position in `CAMERAS` (pitch sign!); AndyMark or Welded field |
 | Jetson: *model not found* / *ultralytics not installed* | See [models/README.md](Jetson_Component/models/README.md) and the PyTorch step in the Jetson README |
 | Jetson: floor shows as obstacles | Run the floor calibration again; raise *Ignore below* |
-| Logs | `journalctl -u minipc-vision -f`, `journalctl -u jetson-vision -f` |
+| Logs | `journalctl -u jetson-vision -f` |

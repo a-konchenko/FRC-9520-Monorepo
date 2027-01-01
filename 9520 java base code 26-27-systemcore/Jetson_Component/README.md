@@ -8,12 +8,12 @@ A headless service for the Jetson that does four things:
   around the robot, plus nearest-obstacle distance per direction. Used for
   avoidance during auto.
 - **AprilTags** on the depth camera's color image (optional), and on any extra
-  USB cameras you add. This reuses the Mini PC's AprilTag code from
-  [`../MiniPc_Component`](../MiniPc_Component), so keep both folders together.
+  USB cameras you add. The robot code doesn't use these: its AprilTag cameras are in
+  the Systemcore's USB ports. They help to calibrate the depth camera's mounting.
 - **NetworkTables** publishing to the robot under `/JetsonVision`.
 
-Settings and calibration are in the same front end as the Mini PC,
-[`../Vision-ui`](../Vision-ui). Pick "Jetson" in its device list and the depth tabs appear.
+Settings and calibration are in the front end [`../Vision-ui`](../Vision-ui).
+`vision_common/` holds the general parts (cameras, AprilTags, settings, API).
 
 ## Supported depth cameras
 
@@ -88,8 +88,6 @@ sudo nmcli con up "Wired connection 1"
 Do this **after** the installs below if you're still using that port for internet.
 
 ### 4. Get the code and install the service
-
-The whole repo is needed, because the Jetson reuses `MiniPc_Component/`:
 
 ```bash
 git clone -b 9520-systemcore-java https://github.com/a-konchenko/FRC-9520-Monorepo
@@ -188,7 +186,7 @@ To run it by hand while debugging, stop the service first:
 | `obstacles/sectors`, `sectorAnglesDeg` | nearest obstacle per slice of the view (right → left) |
 | `obstacles/nearest` | nearest obstacle distance (equals range when clear) |
 | `status/latencyMs`, `fps`, `heartbeat`, `connected` | health |
-| `botpose`, `robotPose`, `targets`, … | AprilTag results from the depth camera (same format as the Mini PC) |
+| `botpose`, `robotPose`, `targets`, … | AprilTag results from the depth camera (fields: `botposeFields`); not used by the robot code |
 
 Robot code is in place:
 - [`JetsonDepthVision.java`](../src/main/java/frc/robot/subsystems/JetsonDepthVision.java)
@@ -205,7 +203,6 @@ Robot code is in place:
 - The **Collect Game Pieces (vision)** auto and the named commands
   **`DriveToGamePiece`**, **`DriveToGamePieceCluster`** and **`CollectGamePieces`**
   go for game pieces, preferring crowded areas. See the root README, section 6.
-- A second `MiniPcVision` instance reads the Jetson's AprilTag poses into the pose estimator.
 
 Tune the constants at the top of `JetsonDepthVision.java` (obstacle memory and
 tracking, camera view for the piece memory) and the `Config` classes in
@@ -216,8 +213,8 @@ tracking, camera view for the piece memory) and the `Config` classes in
 
 - Pre-built paths (.path files) are followed as drawn. Avoidance can only slow
   or stop them. Only *pathfinding* commands route around obstacles.
-- The API adds `/api/depth/...` endpoints (`stream.mjpg?view=color|depth|map`,
-  `calibration/floor`, `calibration/tags`, `capture`) to the Mini PC API.
+- Besides the general endpoints (`vision_common/api.py`), the API has `/api/depth/...` (`stream.mjpg?view=color|depth|map`,
+  `calibration/floor`, `calibration/tags`, `capture`).
 - Tested here with the `mock` camera and a mock detector. The full service,
   floor calibration, obstacle boxes, NetworkTables output and the UI were
   checked. The ZED, Orbbec, RealSense and real YOLO paths are written to each

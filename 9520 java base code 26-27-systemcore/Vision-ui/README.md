@@ -1,23 +1,21 @@
-# Vision-ui: settings front end for the vision coprocessors
+# Vision-ui: settings front end for the Jetson
 
 A static web app that runs on your laptop. It edits every setting of the
-headless vision services through their HTTP APIs:
+vision service on the Jetson ([`../Jetson_Component`](../Jetson_Component)) through its
+HTTP API: depth camera, game pieces, obstacles and AprilTags.
 
-- the Mini PC ([`../MiniPc_Component`](../MiniPc_Component)), AprilTags;
-- the Jetson ([`../Jetson_Component`](../Jetson_Component)), depth camera game
-  pieces, obstacles and AprilTags. When connected to a Jetson, the extra tabs
-  **Depth camera**, **Game pieces** and **Obstacles** appear, plus depth
-  mounting calibration on the Calibration tab.
+The AprilTag cameras in the Systemcore's USB ports are not set up here. Use the
+Systemcore's own web page (see the [root README](../README.md), section 3).
 
-Switch between devices with the **devices…** list next to Connect (defaults:
-Mini PC `10.95.20.11:5800`, Jetson `10.95.20.12:5800`). Devices you connect to are remembered.
+Switch between devices with the **devices…** list next to Connect (default:
+Jetson `10.95.20.12:5800`). Devices you connect to are remembered.
 
 ## Run
 
 ```bash
 cd Vision-ui
 python3 serve.py                        # opens http://localhost:5801
-python3 serve.py --host 10.95.20.11:5800  # prefill the mini PC address
+python3 serve.py --host 10.95.20.12:5800  # prefill the Jetson address
 ```
 
 No installs needed beyond Python 3. You can also open `index.html` directly

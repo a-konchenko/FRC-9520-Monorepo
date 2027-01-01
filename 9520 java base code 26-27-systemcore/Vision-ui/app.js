@@ -1,4 +1,4 @@
-// MiniPC Vision UI. Talks to the vision service's HTTP API (default port 5800).
+// Vision UI. Talks to the Jetson vision service's HTTP API (default port 5800).
 "use strict";
 
 // ---------- settings schema (what the forms show) ----------
@@ -84,7 +84,7 @@ const POSE_GROUPS = [
 const FIELD_GROUPS = [
   ["Field", [
     ["field.layout", "Field layout", "field", {}],
-    ["field.customLayoutPath", "Custom layout JSON (path on mini PC)", "text", { help: "Used when layout is 'custom'." }],
+    ["field.customLayoutPath", "Custom layout JSON (path on the Jetson)", "text", { help: "Used when layout is 'custom'." }],
     ["field.tagSize", "Tag size (m)", "float", { help: "Black square edge. FRC 2024+: 0.1651 (6.5 in)." }],
   ]],
 ];
@@ -159,9 +159,8 @@ async function api(path, opts = {}) {
 }
 const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
 
-// ---------- saved devices (Mini PC, Jetson, ...) ----------
+// ---------- saved devices ----------
 const DEFAULT_DEVICES = [
-  { addr: "10.95.20.11:5800", label: "Mini PC" },
   { addr: "10.95.20.12:5800", label: "Jetson" },
 ];
 function devices() {
@@ -193,9 +192,9 @@ async function connect() {
 }
 
 async function doConnect() {
-  const addr = $("#address").value || "10.95.20.11:5800";
+  const addr = $("#address").value || "10.95.20.12:5800";
   S.base = normalizeAddress(addr);
-  localStorage.setItem("minipc-address", addr);
+  localStorage.setItem("vision-address", addr);
   try {
     const [cfg, info, field, devices] = await Promise.all([
       api("/api/config"), api("/api/info"), api("/api/field"), api("/api/devices"),
@@ -205,11 +204,11 @@ async function doConnect() {
     S.field = field;
     S.devices = devices;
     S.camIndex = Math.min(S.camIndex, Math.max(0, cfg.cameras.length - 1));
-    S.kind = info.kind || "minipc";
+    S.kind = info.kind;
     document.body.classList.toggle("jetson", S.kind === "jetson");
     if (S.kind !== "jetson" && ["depth", "pieces", "obstacles"].includes(S.tab)) showTab("dashboard");
-    rememberDevice(addr, `${S.kind === "jetson" ? "Jetson" : "Mini PC"} (${info.hostname})`);
-    $("#pill-info").textContent = `${S.kind === "jetson" ? "Jetson" : "Mini PC"} · ${info.hostname} · v${info.version}`;
+    rememberDevice(addr, `Jetson (${info.hostname})`);
+    $("#pill-info").textContent = `Jetson · ${info.hostname} · v${info.version}`;
     $("#sys-info").textContent = JSON.stringify(info, null, 2);
     setDirty(false);
     renderAll();
@@ -418,7 +417,7 @@ function renderAll() {
   renderDashboardShell();
 }
 
-// ---------- streams (only while visible, so the mini PC doesn't encode for nobody) ----------
+// ---------- streams (only while visible, so the Jetson doesn't encode for nobody) ----------
 const camStream = (name) => (name ? `/api/cameras/${encodeURIComponent(name)}/stream.mjpg` : "");
 // path: an API stream path, or "" to stop. Streams only run while visible, so the
 // coprocessor doesn't spend CPU encoding video nobody is watching.
@@ -587,7 +586,7 @@ function newCamera(base) {
 
 function init() {
   const params = new URLSearchParams(location.search);
-  $("#address").value = params.get("host") || localStorage.getItem("minipc-address") || "10.95.20.11:5800";
+  $("#address").value = params.get("host") || localStorage.getItem("vision-address") || "10.95.20.12:5800";
   $("#connect-form").onsubmit = (e) => { e.preventDefault(); S.config = null; connect(); };
   renderDevicePresets();
   $("#device-preset").onchange = (e) => {

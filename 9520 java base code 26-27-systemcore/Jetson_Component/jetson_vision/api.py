@@ -1,8 +1,8 @@
-"""Jetson API = the Mini PC API plus /api/depth/... routes."""
+"""Jetson API = the vision_common API plus /api/depth/... routes."""
 
 from __future__ import annotations
 
-from minipc_vision.api import ApiError, make_handler
+from vision_common.api import ApiError, make_handler
 from urllib.parse import parse_qs, urlparse
 
 

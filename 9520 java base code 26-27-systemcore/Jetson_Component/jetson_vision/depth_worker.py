@@ -12,9 +12,9 @@ import cv2
 import numpy as np
 from wpimath.geometry import Pose3d, Rotation3d, Transform3d, Translation3d
 
-from minipc_vision.detector import FrameResult, TagPipeline, result_to_json
-from minipc_vision.geometry import transform_from_dict
-from minipc_vision.nt_publisher import NtPublisher
+from vision_common.detector import FrameResult, TagPipeline, result_to_json
+from vision_common.geometry import transform_from_dict
+from vision_common.nt_publisher import NtPublisher
 
 from . import depth_camera, obstacles
 from .gamepiece import YoloDetector, locate

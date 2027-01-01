@@ -1,4 +1,4 @@
-"""Jetson settings = the Mini PC settings (AprilTag USB cameras, detector, field,
+"""Jetson settings = the vision_common settings (AprilTag USB cameras, detector, field,
 NT) plus a "depth" section for the depth camera, game pieces and obstacles."""
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ import copy
 import re
 from typing import Any
 
-from minipc_vision import config as base
+from vision_common import config as base
 
 DEPTH_DEFAULTS: dict[str, Any] = {
     "enabled": True,
@@ -70,9 +70,6 @@ DEPTH_DEFAULTS: dict[str, Any] = {
 }
 
 DEFAULTS = copy.deepcopy(base.DEFAULTS)
-DEFAULTS["networktables"]["rootTable"] = "JetsonVision"
-DEFAULTS["networktables"]["clientName"] = "jetson-vision"
-DEFAULTS["cameras"] = []  # extra AprilTag USB cameras are optional on the Jetson
 DEFAULTS["depth"] = DEPTH_DEFAULTS
 
 BACKENDS = ("zed", "orbbec", "realsense", "mock")
@@ -81,14 +78,7 @@ _NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 
 def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
     cfg = dict(cfg)
-    had_cameras = "cameras" in cfg
     depth = base._merge(DEPTH_DEFAULTS, cfg.pop("depth", {}) or {})
-    # base.normalize would add a default USB camera; the Jetson starts with none.
-    if not had_cameras:
-        cfg["cameras"] = []
-    nt = cfg.setdefault("networktables", {})
-    nt.setdefault("rootTable", "JetsonVision")
-    nt.setdefault("clientName", "jetson-vision")
     cfg = base.normalize(cfg)
     if depth["backend"] not in BACKENDS:
         raise ValueError(f"depth.backend must be one of {', '.join(BACKENDS)}")

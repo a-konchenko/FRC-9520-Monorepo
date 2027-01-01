@@ -50,8 +50,8 @@ DEFAULTS: dict[str, Any] = {
         "team": 9520,
         "address": "10.95.20.2",
         "port": 5810,
-        "clientName": "minipc-vision",
-        "rootTable": "MiniPCVision",
+        "clientName": "jetson-vision",
+        "rootTable": "JetsonVision",
     },
     "server": {"host": "0.0.0.0", "port": 5800},
     "field": {
@@ -82,29 +82,8 @@ DEFAULTS: dict[str, Any] = {
         "fieldMargin": 0.5,  # reject poses this far outside the field
         "maxHeightError": 0.75,  # reject poses whose robot z is this far from 0
     },
-    "cameras": [],  # filled below: the four corner cameras
+    "cameras": [],  # extra AprilTag USB cameras are optional
 }
-
-
-def _corner_camera(name: str, device: str, x: float, y: float, yaw: float) -> dict[str, Any]:
-    cam = copy.deepcopy(DEFAULT_CAMERA)
-    cam["name"] = name
-    cam["device"] = device
-    # Placeholder mount (measure the real one in Vision-ui): on the frame corner,
-    # facing out along the diagonal, tilted up 15 degrees (pitch -15).
-    cam["robotToCamera"] = {"x": x, "y": y, "z": 0.45, "roll": 0.0, "pitch": -15.0, "yaw": yaw}
-    cam["fallbackFovDeg"] = 100.0  # 100 degree horizontal FOV lenses
-    return cam
-
-
-# Four 100 degree cameras, one on each corner of the robot facing out, so the
-# tags are seen in every direction. Set the real device paths in Vision-ui.
-DEFAULTS["cameras"] = [
-    _corner_camera("front-left", "0", 0.30, 0.30, 45.0),
-    _corner_camera("front-right", "1", 0.30, -0.30, -45.0),
-    _corner_camera("back-left", "2", -0.30, 0.30, 135.0),
-    _corner_camera("back-right", "3", -0.30, -0.30, -135.0),
-]
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 

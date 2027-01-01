@@ -6,18 +6,15 @@ import argparse
 import logging
 import os
 import signal
-import sys
 import threading
 
+from vision_common.api import serve
+
+from . import config
+from .api import make_jetson_handler
+from .service import JetsonService
+
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# The AprilTag pipeline, NT publisher and API are shared with ../MiniPc_Component.
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "MiniPc_Component"))
-
-from minipc_vision.api import serve  # noqa: E402
-
-from . import config  # noqa: E402
-from .api import make_jetson_handler  # noqa: E402
-from .service import JetsonService  # noqa: E402
 
 
 def main() -> None:

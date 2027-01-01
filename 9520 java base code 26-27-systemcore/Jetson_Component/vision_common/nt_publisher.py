@@ -1,6 +1,6 @@
 """Publishes results to the robot (SystemCore / roboRIO) over NetworkTables 4.
 
-Topic layout (root table defaults to "MiniPCVision"):
+Topic layout (root table defaults to "JetsonVision"):
 
 /<root>/status/heartbeat      int      counts up every 0.5 s while the service runs
 /<root>/status/cameras        string[] configured camera names
@@ -61,7 +61,7 @@ class NtPublisher:
         self.inst = ntcore.NetworkTableInstance.getDefault()
         self._lock = threading.Lock()
         self._cams: dict[str, CameraTopics] = {}
-        self._root = "MiniPCVision"
+        self._root = "JetsonVision"
         self._status_hb = None
         self._status_cams = None
         self._hb = 0
@@ -78,7 +78,7 @@ class NtPublisher:
         with self._lock:
             self.inst.stopClient()
             self._cams.clear()
-            self._root = nt_cfg["rootTable"].strip("/") or "MiniPCVision"
+            self._root = nt_cfg["rootTable"].strip("/") or "JetsonVision"
             self.inst.startClient4(nt_cfg["clientName"])
             port = int(nt_cfg["port"])
             if nt_cfg["mode"] == "team":

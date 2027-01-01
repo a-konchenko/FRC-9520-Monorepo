@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 # Install the Jetson vision service (JetPack 6.x on an Orin Nano).
 #   cd Jetson_Component && sudo ./scripts/install.sh
-# Needs the whole repo checked out: it reuses ../MiniPc_Component for AprilTags.
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then echo "run with sudo"; exit 1; fi
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 RUN_USER="${SUDO_USER:-$(whoami)}"
-[[ -d "$DIR/../MiniPc_Component/minipc_vision" ]] || { echo "missing ../MiniPc_Component"; exit 1; }
 
 apt-get update
 apt-get install -y python3-venv python3-pip v4l-utils python3-opencv

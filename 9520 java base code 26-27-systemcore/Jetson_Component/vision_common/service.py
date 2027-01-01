@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 
 
 class VisionService:
-    kind = "minipc"
+    kind = "tags"
     features: list[str] = []
 
     def __init__(self, store: ConfigStore):

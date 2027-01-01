@@ -1,4 +1,4 @@
-# Shared with MiniPc_Component (WPILib 2026 versions)
+# WPILib 2026 versions
 robotpy-apriltag>=2026.2,<2027
 pyntcore>=2026.2,<2027
 robotpy-wpimath>=2026.2,<2027
