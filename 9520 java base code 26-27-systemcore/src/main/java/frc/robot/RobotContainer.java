@@ -40,7 +40,7 @@ import frc.robot.autonomy.CollectGamePiecesCommand;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.JetsonDepthVision;
-import frc.robot.subsystems.MiniPcVision;
+import frc.robot.subsystems.SystemcoreVision;
 
 public class RobotContainer {
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
@@ -62,10 +62,8 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 
-    /** AprilTag poses from the mini PC (MiniPc_Component/), fused into the drivetrain's pose estimate. */
-    public final MiniPcVision vision = new MiniPcVision(drivetrain);
-    /** AprilTag poses from the Jetson (its USB tag cameras and its depth camera's color image). */
-    public final MiniPcVision jetsonTags = new MiniPcVision(drivetrain, JetsonDepthVision.ROOT_TABLE);
+    /** AprilTag cameras in the Systemcore's USB ports: they correct the drivetrain's estimated position. */
+    public final SystemcoreVision vision = new SystemcoreVision(drivetrain);
     /** Game pieces + obstacle avoidance from the Jetson's depth camera (Jetson_Component/). */
     public final JetsonDepthVision depthVision = new JetsonDepthVision(drivetrain);
 

@@ -23,6 +23,7 @@ import org.wpilib.networktables.DoubleArraySubscriber;
 import org.wpilib.networktables.DoubleSubscriber;
 import org.wpilib.networktables.NetworkTable;
 import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.NetworkTablesJNI;
 import org.wpilib.networktables.StringArraySubscriber;
 import org.wpilib.networktables.StringPublisher;
 import org.wpilib.networktables.TimestampedDoubleArray;
@@ -32,6 +33,7 @@ import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.DriverStation;
+import org.wpilib.system.RobotController;
 import org.wpilib.system.Timer;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
@@ -211,7 +213,7 @@ public class JetsonDepthVision extends SubsystemBase {
 
         TimestampedDoubleArray pieces = m_pieces.getAtomic();
         if (pieces.timestamp != 0) {
-            double capture = MiniPcVision.ntToMonotonicSeconds(pieces.timestamp) - latency;
+            double capture = ntToMonotonicSeconds(pieces.timestamp) - latency;
             if (capture > m_lastPiecesTime) {
                 m_lastPiecesTime = capture;
                 Pose2d robot = poseAt(capture);
@@ -240,7 +242,7 @@ public class JetsonDepthVision extends SubsystemBase {
 
         TimestampedDoubleArray boxes = m_boxes.getAtomic();
         if (boxes.timestamp != 0) {
-            double capture = MiniPcVision.ntToMonotonicSeconds(boxes.timestamp) - latency;
+            double capture = ntToMonotonicSeconds(boxes.timestamp) - latency;
             if (capture > m_lastBoxesTime) {
                 m_lastBoxesTime = capture;
                 Pose2d robot = poseAt(capture);
@@ -278,6 +280,16 @@ public class JetsonDepthVision extends SubsystemBase {
         double m = 0.1; // treat touching / jittering boxes as the same object
         return a.min().getX() <= b.max().getX() + m && b.min().getX() <= a.max().getX() + m
             && a.min().getY() <= b.max().getY() + m && b.min().getY() <= a.max().getY() + m;
+    }
+
+    /**
+     * Convert an NT timestamp (nanoseconds, NT clock) to WPILib monotonic seconds. On the robot the two
+     * clocks are normally the same; measuring the offset keeps this right if they are not
+     * (some simulators / NT clients).
+     */
+    public static double ntToMonotonicSeconds(long ntNanos) {
+        long offset = NetworkTablesJNI.now() - RobotController.getMonotonicTime();
+        return (ntNanos - offset) / 1e9;
     }
 
     private Pose2d poseAt(double fpgaTime) {

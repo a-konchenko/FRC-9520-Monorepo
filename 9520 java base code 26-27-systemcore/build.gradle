@@ -113,6 +113,24 @@ tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
 
+// ── TEMPORARY: LIMELIGHT LIBRARY ───────────────────────────────────────────────────
+// LimelightLib 2 reads the cameras plugged into the Systemcore (SystemcoreVision.java) and simulates them.
+// It works with WPILib 2027 beta, but its vendordep file is still marked for the alpha and GradleRIO
+// rejects it, so the library is listed here instead.
+// TO REMOVE, once Limelight publishes a vendordep for the beta (see
+// https://github.com/REVrobotics/SystemCoreTesting/blob/main/LimelightVision.md): delete this block, then
+// install the vendordep (the build stops with a reminder if you do it the other way round).
+if (file('vendordeps').list().any { it.toLowerCase().contains('limelight') }) {
+    throw new GradleException('Limelight vendordep found: delete the "TEMPORARY: LIMELIGHT LIBRARY" block in build.gradle.')
+}
+repositories {
+    maven { url = 'https://limelightvision.github.io/limelightlib-public/maven/' }
+}
+dependencies {
+    implementation 'com.limelightvision:limelightlib-java:2027.1.9-alpha7'
+}
+// ── END TEMPORARY: LIMELIGHT LIBRARY ──
+
 // ── TEMPORARY: PATHPLANNER WORKAROUND ──────────────────────────────────────────────
 // PathPlanner has no release for WPILib 2027 beta yet, so we use its alpha, on the robot and in the
 // simulator. The alpha needs one WPILib class the beta removed (Units); pathplanner-shim/ replaces it.
