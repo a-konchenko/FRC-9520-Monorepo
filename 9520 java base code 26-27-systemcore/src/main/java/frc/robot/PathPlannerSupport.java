@@ -1,9 +1,9 @@
 package frc.robot;
 
 /**
- * Whether PathPlannerLib is installed. It has no release for WPILib 2027 beta yet, so the code that
- * uses it is compiled (see the TEMPORARY block in build.gradle) but skipped while the library is missing.
- * Installing its vendordep turns everything back on; nothing here needs to change.
+ * Whether PathPlannerLib is installed. Until its WPILib 2027 beta release, it comes from the temporary
+ * workaround in build.gradle ("TEMPORARY: PATHPLANNER WORKAROUND"). Without the library, the code that
+ * uses it is skipped instead of crashing.
  *
  * <p>Check {@link #AVAILABLE} before running any code that uses a com.pathplanner class.
  */
