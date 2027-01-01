@@ -20,7 +20,7 @@ import org.wpilib.math.geometry.Rotation2d;
  *  B8 ("b8"): Team 9520's practice space, a 15 ft × 11 ft rectangle with no
  *    AprilTags or elements. The robot starts in the middle facing +X.
  *
- * The Java side needs each field's size, tags (the coprocessor camera sims
+ * The Java side needs each field's size, tags (the AprilTag cameras
  * use them; the UI draws them) and start pose, plus the element boxes FUEL
  * bounces off (HUBs, TOWERs, OUTPOSTs) and is staged in (DEPOTs), copied from
  * sim-ui/src/field/field-2026.json. Robots have no field-element physics:

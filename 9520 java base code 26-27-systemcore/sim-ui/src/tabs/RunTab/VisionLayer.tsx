@@ -1,6 +1,6 @@
-// Field overlays for the cameras: view cones (Mini PC, Jetson tag camera, depth
+// Field overlays for the cameras: view cones (Systemcore AprilTag cameras, depth
 // camera), sightlines to the tags each one sees, and the robot poses the tag cameras
-// reported (what MiniPcVision fuses). Also FUEL shots (needs the fuel feature).
+// reported (what SystemcoreVision uses). Also FUEL shots (needs the fuel feature).
 import { getTags, type Variant } from '../../field/fieldData';
 import { useNT, type Pose } from '../../nt/store';
 import { CAM_GROUPS } from '../../sim/cameras';
@@ -29,7 +29,7 @@ export function VisionLayer({ variant, truth, showCameras, showVision, showShots
   for (let i = 0; i * 7 + 6 < camInfo.length; i++) {
     const [group, mx, my, yaw, hfov, range, enabled] = camInfo.slice(i * 7, i * 7 + 7);
     if (enabled < 0.5) continue;
-    const key = CAM_GROUPS[group] ?? 'minipc';
+    const key = CAM_GROUPS[group] ?? 'systemcore';
     const cam: Pose = [truth[0] + mx * c - my * s, truth[1] + mx * s + my * c, truth[2] + yaw];
     const ids: number[] = [];
     for (let k = 0; k + 1 < visible.length; k += 2) if (visible[k] === i) ids.push(visible[k + 1]);
@@ -57,10 +57,10 @@ export function VisionLayer({ variant, truth, showCameras, showVision, showShots
 
       {showVision && Array.from({ length: Math.floor(reported.length / 4) }, (_, j) => {
         const [i, x, y, th] = reported.slice(j * 4, j * 4 + 4);
-        const key = CAM_GROUPS[camInfo[i * 7]] ?? 'minipc';
+        const key = CAM_GROUPS[camInfo[i * 7]] ?? 'systemcore';
         return (
           <g key={i} className={`cam-pose cam-${key}`}>
-            <title>{`${camNames[i] ?? 'camera'} says the robot is here (sent to the robot code, which blends it into the estimate)`}</title>
+            <title>{`${camNames[i] ?? 'camera'} says the robot is here (the robot code blends it into the estimate)`}</title>
             <circle cx={x} cy={y} r={0.08} />
             <line x1={x} y1={y} x2={x + Math.cos(th) * 0.16} y2={y + Math.sin(th) * 0.16} />
           </g>

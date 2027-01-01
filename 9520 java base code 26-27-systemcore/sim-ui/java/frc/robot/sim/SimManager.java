@@ -25,6 +25,7 @@ import frc.robot.PathPlannerSupport;
 import frc.robot.RobotContainer;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.SystemcoreVision;
 
 /**
  * ★ NEW (sim only) — owns every simulator block and the link to the web UI.
@@ -34,8 +35,8 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
  * periodic work. Nothing in this package runs on the real roboRIO.
  *
  * Covers the drivetrain (truth vs estimate, drift, pause/step, place/kidnap,
- * test drives, hand-coded and PathPlanner autos), the coprocessors (Mini PC and
- * Jetson AprilTag cameras, the Jetson depth camera) and a world of game pieces
+ * test drives, hand-coded and PathPlanner autos), the cameras (AprilTag cameras in
+ * the Systemcore's USB ports, the Jetson's depth camera) and a world of game pieces
  * and other robots for the depth-camera autonomy, with the FUEL physics (FieldFuel).
  * Mechanisms and FUEL scoring (shooter, intake) need robot code this project doesn't have; the UI still shows them, marked
  * unavailable (see FEATURES and sim-ui/src/features.ts).
@@ -59,8 +60,9 @@ public class SimManager {
     private final PlanPreview planPreview = new PlanPreview(nt);
     /** Game pieces and other robots on the field. */
     private final SimWorldObjects objects;
-    /** Mini PC + Jetson AprilTag cameras (publish /MiniPCVision, /JetsonVision like the real ones). */
-    private final CoprocessorSim coprocessors;
+    /** AprilTag cameras in the Systemcore's USB ports (publish what the real ones do). */
+    private final SystemcoreCameraSim tagCameras;
+    private final SystemcoreVision vision;
     /** Jetson depth camera: game pieces + obstacles (publishes /JetsonVision/depth). */
     private final DepthCameraSim depthCamera;
     /** Fields the UI can pick (/Sim/Control/field): the 2026 game field and the B8 practice space. */
@@ -82,7 +84,8 @@ public class SimManager {
         this.world      = new WorldModel(drivetrain, drift);
         this.objects    = new SimWorldObjects(nt, field);
         this.control    = new SimControl(this, container, nt);
-        this.coprocessors = new CoprocessorSim(nt, world);
+        this.vision       = container.vision;
+        this.tagCameras   = new SystemcoreCameraSim(nt, world, vision);
         this.depthCamera  = new DepthCameraSim(nt, world, objects);
 
         publishStatic();
@@ -109,7 +112,7 @@ public class SimManager {
         publishTags("andymark", Fields.FRC_2026_REBUILT_ANDY_MARK);
         publishTags("welded",   Fields.FRC_2026_REBUILT_WELDED);
         publishLayout("b8", fields.get(FieldModel.B8).tags); // B8 has no tags yet: an empty array
-        // The robot code (drivetrain, Mini PC / Jetson services) uses the AndyMark layout
+        // The robot code (drivetrain, SystemcoreVision, Jetson) uses the AndyMark layout
         nt.string("Field/robotCodeVariant", "andymark");
     }
 
@@ -145,6 +148,7 @@ public class SimManager {
 
     /** Estimate (what the code believes) and truth (where it really is) separately. */
     public void placeRobot(Pose2d estimate, Pose2d truth) {
+        vision.ignoreOlderPictures();
         drivetrain.resetPose(estimate);
         var state = drivetrain.getStateCopy(); // read BEFORE locking (see WorldModel)
         synchronized (world.lock()) {
@@ -169,9 +173,9 @@ public class SimManager {
         pathLogging.update();
         planPreview.update();
 
-        // The world and the coprocessor cameras (see CoprocessorSim / DepthCameraSim).
+        // The world and the cameras (see SystemcoreCameraSim / DepthCameraSim).
         objects.update(world.getTruth(), 0.020, field.length, field.width, this::placeRobot);
-        coprocessors.update(field.tags);
+        tagCameras.update();
         depthCamera.update(field.length, field.width);
 
         if (pendingSchedule != null && RobotState.isEnabled()) {
@@ -200,6 +204,7 @@ public class SimManager {
         control.stop();
         field = next;
         objects.setField(next);
+        tagCameras.setField(next.tags);
         placeRobot(next.defaultStartPose());
         System.out.printf("[Sim] Field: %s (%.3f × %.3f m)%n", next.name, next.length, next.width);
     }

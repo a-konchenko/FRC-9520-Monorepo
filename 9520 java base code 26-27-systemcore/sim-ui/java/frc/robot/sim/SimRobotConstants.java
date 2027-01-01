@@ -31,26 +31,17 @@ public final class SimRobotConstants {
     // ── Default start pose on the 2026 field (blue alliance zone, facing red) ──
     public static final double[] kDefaultStartPose = { 3.40, 5.50, 0.0 };
 
-    // ── Coprocessor cameras (sim only; the real mounts live in Vision-ui) ─────
-    // {x fwd, y left, z up (m), yaw, pitch (deg, + = up)}, horizontal / vertical FOV (deg), max tag range (m).
-    // TO MEASURE: copy these from the "Robot → camera" transforms in Vision-ui.
-    /**
-     * Mini PC AprilTag cameras: name → mount. Published as /MiniPCVision/<name>/botpose.
-     * Four 100° (horizontal) cameras, one on each corner of the frame, facing out along the
-     * diagonals, so together they see all the way around. Height, tilt and vertical FOV TO MEASURE.
-     */
-    public static final String[] kMiniPcCameraNames = { "front-left", "front-right", "back-left", "back-right" };
-    public static final double[][] kMiniPcCameraMounts = {
-        { 0.30,  0.30, 0.45,   45, 15, 100, 75, 6.0 },
-        { 0.30, -0.30, 0.45,  -45, 15, 100, 75, 6.0 },
-        {-0.30,  0.30, 0.45,  135, 15, 100, 75, 6.0 },
-        {-0.30, -0.30, 0.45, -135, 15, 100, 75, 6.0 },
-    };
-    /** Jetson AprilTag camera (optional extra). Published as /JetsonVision/<name>/botpose. */
-    public static final String[] kJetsonCameraNames = { "tags" };
-    public static final double[][] kJetsonCameraMounts = {
-        { 0.0, 0.28, 0.45,  90, 20, 70, 50, 6.0 },
-    };
+    // ── Cameras (sim only) ──────────────────────────────────────────────────
+    // Where the AprilTag cameras sit is in the robot code: SystemcoreVision.CAMERAS.
+    /** AprilTag cameras: picture size, horizontal field of view (100° lenses), pictures per second. TO MEASURE */
+    public static final int    kTagCameraWidthPx  = 1280;
+    public static final int    kTagCameraHeightPx = 800;
+    public static final double kTagCameraHfovDeg  = 100;
+    public static final double kTagCameraFps      = 30;
+    /** Farthest tag they detect (m). */
+    public static final double kTagCameraRangeM   = 6.0;
+    // {x fwd, y left, z up (m), yaw, pitch (deg, + = up)}, horizontal / vertical FOV (deg), range (m).
+    // TO MEASURE: copy it from the "Robot → camera" transform in Vision-ui.
     /** Jetson depth camera (ZED X Mini / Orbbec): the only one, front center, looking slightly down. */
     public static final double[] kDepthCameraMount = { 0.33, 0.0, 0.40, 0, -10, 90, 60, 6.0 };
     /** Depth camera: pieces are reported from minRange to pieceRange (m). */

@@ -1,6 +1,6 @@
-// Camera controls: the simulated coprocessors (CoprocessorSim / DepthCameraSim).
-// They publish the same NT topics as the real Mini PC and Jetson services, so the
-// robot code's MiniPcVision / JetsonDepthVision run unchanged.
+// Camera controls: the simulated cameras (SystemcoreCameraSim / DepthCameraSim).
+// They publish the same NT topics as the real Systemcore cameras and Jetson, so the
+// robot code's SystemcoreVision / JetsonDepthVision run unchanged.
 import { useNT } from '../../nt/store';
 import { CAM_DEFAULTS, CAM_GROUPS, CAM_HINT, CAM_LABEL, type CamKey, type CamSettings } from '../../sim/cameras';
 
@@ -19,7 +19,7 @@ export function CameraPanel({ cams, setCam }: Props) {
   const nearest = useNT<number>('/JetsonVision/depth/obstacles/nearest', 0);
 
   // Per group: which tags each camera sees right now
-  const sees: Record<CamKey, string> = { minipc: '', jetson: '', depth: '' };
+  const sees: Record<CamKey, string> = { systemcore: '', depth: '' };
   CAM_GROUPS.forEach((key, g) => {
     if (key === 'depth') {
       sees.depth = `${pieces.length / 7} pieces · ${boxes.length / 6} obstacles · nearest ${nearest.toFixed(1)} m`;
@@ -40,13 +40,13 @@ export function CameraPanel({ cams, setCam }: Props) {
   return (
     <section className="panel">
       <h3>Cameras</h3>
-      <p className="muted tiny">Cameras look from the TRUE robot and publish what the real Mini PC / Jetson would. Tag poses pull the estimate back to the truth: try <b>Kidnap</b> with the Mini PC on, then off.</p>
+      <p className="muted tiny">Cameras look from the TRUE robot and publish what the real ones would. Tag poses pull the estimate back to the truth: try <b>Kidnap</b> with the AprilTag cameras on, then off.</p>
       {CAM_GROUPS.map((key) => {
         const c = cams[key];
         const set = (patch: Partial<CamSettings>) => setCam(key, { ...c, ...patch });
         const mountOff = c.mountErrX !== 0 || c.mountErrY !== 0 || c.mountErrYawDeg !== 0;
         return (
-          <details key={key} className="cam-card" open={key !== 'jetson'}>
+          <details key={key} className="cam-card" open>
             <summary>
               <label className="toggle" onClick={(e) => e.stopPropagation()}>
                 <input type="checkbox" checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
@@ -59,7 +59,7 @@ export function CameraPanel({ cams, setCam }: Props) {
             <Slider label="Latency" unit="ms" min={0} max={200} step={5} value={c.latencyMs} onChange={(v) => set({ latencyMs: v })} />
             <Slider label="Dropped frames" unit="%" min={0} max={90} step={5} value={c.dropPct} onChange={(v) => set({ dropPct: v })} />
             <div className="mount-err">
-              <span className="small" title="The camera is physically somewhere else than the code / Vision-ui config assumes">Mount error</span>
+              <span className="small" title="The camera is physically somewhere else than the robot code assumes">Mount error</span>
               <Slider label="X" unit="cm" min={-20} max={20} step={1} value={c.mountErrX * 100} onChange={(v) => set({ mountErrX: v / 100 })} />
               <Slider label="Y" unit="cm" min={-20} max={20} step={1} value={c.mountErrY * 100} onChange={(v) => set({ mountErrY: v / 100 })} />
               <Slider label="Yaw" unit="°" min={-10} max={10} step={0.5} value={c.mountErrYawDeg} onChange={(v) => set({ mountErrYawDeg: v })} />
