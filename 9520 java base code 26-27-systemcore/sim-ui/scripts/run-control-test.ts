@@ -52,7 +52,7 @@ check(g('Match/mode') === 'disabled', `mode ${g('Match/mode')}`);
 console.log('3. Stop clears the queued auto too');
 await play('Example Path');
 await waitFor(() => g('Run/state') === 'running', 3000);
-check(g('Run/overrideActive') === true, 'auto queued while running');
+check(await waitFor(() => g('Run/overrideActive') === true, 500), 'auto queued while running');
 act('stop'); await sleep(400);
 check(g('Run/overrideActive') === false && g('Match/mode') === 'disabled', `after Stop: overrideActive ${g('Run/overrideActive')}, mode ${g('Match/mode')}`);
 
