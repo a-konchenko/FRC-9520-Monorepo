@@ -290,11 +290,6 @@ under *Localization now* grow with every turn.
 
 The hand-coded **Drive Forward (5 s)** auto (under **Hand-coded**) runs the same way.
 
-> **Known issue:** *Drive Forward (5 s)* currently doesn't move the robot. It asks
-> for 0.5 m/s, but the drive request in `RobotContainer` has a 10% deadband
-> (0.54 m/s), so 0.5 m/s is treated as zero. The real robot would do the same.
-> The simulator caught this before the robot did.
-
 ### Set the robot down slightly wrong
 
 1. **Placement error** → **Random (±10 cm)**.
@@ -473,7 +468,7 @@ To make a new one show up in the simulator's **Hand-coded** list:
    ```java
    private Command spinAuto() {
        return drivetrain.applyRequest(() ->
-           drive.withVelocityX(0).withVelocityY(0).withRotationalRate(Math.PI))
+           autoDrive.withVelocityX(0).withVelocityY(0).withRotationalRate(Math.PI))
            .withTimeout(2.0);
    }
    ```
@@ -490,8 +485,8 @@ To make a new one show up in the simulator's **Hand-coded** list:
 
 Hand-coded autos start wherever the robot is, so use **Place robot** first.
 
-Remember the deadband: the `drive` request ignores speeds below 10% of max speed
-(0.54 m/s) and turn rates below 10% of max turn rate.
+Use `autoDrive`, not `drive`, in autos. `drive` is for the joystick: its deadband ignores
+speeds below 10% of max speed (0.54 m/s) and turn rates below 10% of max turn rate.
 
 ---
 
@@ -548,7 +543,7 @@ The Java unit tests run with `./gradlew test` in the project folder.
 | Script stops with `Robot sim exited` | The robot code didn't compile or crashed. Read the error above that line, or run `./gradlew build` to see it |
 | First build fails offline | The first build must download libraries. Connect to the internet and run `./gradlew build` once |
 | `Permission denied: sim-ui/sim.sh` | Run `chmod +x sim-ui/sim.sh` |
-| Robot doesn't move on ▶ Play of *Drive Forward (5 s)* | See the known issue in section 5 (deadband) |
+| Robot doesn't move in a hand-coded auto | Use the `autoDrive` request, not `drive`, whose deadband ignores slow speeds (section 8) |
 | Robot doesn't move with the keyboard | Use the version with the WPILib window, drag the keyboard onto Joystick[0], and set Robot State to *Teleoperated* |
 | `Could not build: ... does not exist` | The path or auto file isn't there (renamed or deleted). Pick it again from the list |
 | Paths list is empty | Start the sim, or the web page; the list comes from `src/main/deploy/pathplanner` |

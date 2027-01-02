@@ -204,6 +204,13 @@ Tuning constants (vision trust, obstacle memory and tracking) are at the top of
 each class. To check the data live, open **AdvantageScope** or **OutlineViewer**
 and look at `/MiniPCVision` and `/JetsonVision` (`robotPose` shows as a 3D pose).
 
+### Temporary: PathPlanner workaround
+
+PathPlanner has no release for WPILib 2027 beta yet. We use its alpha plus a small stand-in class
+(`pathplanner-shim/`). When the beta vendordep comes out, follow the removal steps in
+`build.gradle` under **TEMPORARY: PATHPLANNER WORKAROUND**. The build reminds you if you install
+the vendordep while the workaround is still there.
+
 ---
 
 ## 7. Troubleshooting

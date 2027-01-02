@@ -113,14 +113,30 @@ tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
 
-// ── TEMPORARY: delete this block once PathPlanner's 2027 beta vendordep is installed ──
-// PathPlanner has no beta release yet. Its alpha is used to COMPILE only and never goes on the robot or
-// in the simulator; PathPlannerSupport.AVAILABLE turns the code that needs it off at runtime.
-// When the beta is out, check which field origin it uses: this code measures from the blue corner.
+// ── TEMPORARY: PATHPLANNER WORKAROUND ──────────────────────────────────────────────
+// PathPlanner has no release for WPILib 2027 beta yet, so we use its alpha, on the robot and in the
+// simulator. The alpha needs one WPILib class the beta removed (Units); pathplanner-shim/ replaces it.
+// TO REMOVE, once PathPlanner's 2027 beta vendordep is out:
+//   1. Delete this block and the pathplanner-shim/ folder.
+//   2. Install the vendordep (the build stops with a reminder if you do this before step 1).
+//   3. Run Example Auto in the simulator as blue and as red. Check which field origin the new version
+//      uses: this code measures from the blue corner.
+if (file('vendordeps').list().any { it.toLowerCase().contains('pathplanner') }) {
+    throw new GradleException('PathPlanner vendordep found: the workaround is no longer needed. ' +
+        'Delete the "TEMPORARY: PATHPLANNER WORKAROUND" block in build.gradle and the pathplanner-shim/ folder.')
+}
 repositories {
     maven { url = 'https://3015rangerrobotics.github.io/pathplannerlib/repo' }
 }
+sourceSets {
+    pathplannerShim { java { srcDirs = ['pathplanner-shim'] } } // on its own: javac refuses it next to WPILib's module
+}
+tasks.register('pathplannerShimJar', Jar) {
+    archiveBaseName = 'pathplanner-shim'
+    from sourceSets.pathplannerShim.output
+}
 dependencies {
-    compileOnly 'com.pathplanner.lib:PathplannerLib-java:2027.0.0-alpha-4.1@jar'
+    runtimeOnly files(tasks.named('pathplannerShimJar'))
+    implementation 'com.pathplanner.lib:PathplannerLib-java:2027.0.0-alpha-4.1@jar'
 }
 // ── END TEMPORARY ──
