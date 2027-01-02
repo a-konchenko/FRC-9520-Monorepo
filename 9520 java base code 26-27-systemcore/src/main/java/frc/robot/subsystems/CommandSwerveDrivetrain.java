@@ -86,6 +86,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
     /* Keep track if we've ever applied the operator perspective before or not */
     private boolean m_hasAppliedOperatorPerspective = false;
+    /* Alliance the heading was last set for (null = not yet), see setHeadingForAlliance */
+    private Alliance m_headingAlliance = null;
 
     /* Telemetry: the robot code's consumer (Telemetry.java) plus extra listeners (the simulator) */
     private volatile Consumer<SwerveDriveState> m_telemetryConsumer = null;
@@ -386,8 +388,23 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
                         : kBlueAlliancePerspectiveRotation
                 );
                 m_hasAppliedOperatorPerspective = true;
+                setHeadingForAlliance(allianceColor);
             });
         }
+    }
+
+    /**
+     * When the alliance is first known, and when it is changed while disabled, assume the robot was
+     * placed with its front facing AWAY from its drivers. Stick forward then drives toward the robot's
+     * front on both alliances without pressing the left bumper first. Nothing happens while the
+     * alliance stays the same, so disabling the robot doesn't lose the heading.
+     * Not in the simulator: it puts the robot on a pose itself.
+     */
+    private void setHeadingForAlliance(Alliance alliance) {
+        if (alliance == m_headingAlliance) return;
+        m_headingAlliance = alliance;
+        if (Utils.isSimulation()) return;
+        resetRotation(alliance == Alliance.RED ? kRedAlliancePerspectiveRotation : kBlueAlliancePerspectiveRotation);
     }
 
     /**
